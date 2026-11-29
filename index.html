@@ -1,252 +1,460 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="dark">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#070b12">
-<meta name="description" content="Vestuario digital del Jogo Bonito Walking F.C.: plantilla FUT, convocatorias, actas editables, historial y ranking de leyendas.">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#070b08">
+<meta name="description" content="Vestuario digital del Jogo Bonito Walking F.C.: plantilla, convocatorias, actas editables, historial, récords y ranking de leyendas.">
 <title>Jogo Bonito Walking F.C. · Vestuario</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%2316a34a'/%3E%3Ctext x='50' y='50' font-size='46' font-family='Arial' font-weight='bold' fill='%23facc15' text-anchor='middle' dominant-baseline='central'%3EJB%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23d9ff57'/%3E%3Ctext x='50' y='54' font-size='42' font-family='Arial' font-weight='bold' fill='%23081006' text-anchor='middle' dominant-baseline='middle'%3EJB%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Outfit:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
-<header class="topbar">
-  <div class="topbar-inner">
-    <div class="brand">
-      <div class="shield" aria-hidden="true">
-        <span>JB</span>
-        <i class="shield-band"></i>
-      </div>
-      <div class="brand-text">
-        <h1>Jogo Bonito <span>Walking F.C.</span></h1>
-        <p>“Aquí se corre poco, pero el balón va limpio (y los meniscos sufren lo justo)”</p>
-      </div>
-    </div>
-    <div class="topbar-actions">
-      <button class="sync-pill" id="syncPill" data-state="local" type="button" title="Sincronizar con la nube">
-        <span class="sync-dot"></span><span id="syncText">Conectando…</span>
-      </button>
-      <button class="icon-btn" id="btnRefresh" type="button" title="Recargar datos de la nube" aria-label="Recargar datos">⟳</button>
-      <button class="icon-btn" id="btnSettings" type="button" title="Conexión y copia de seguridad" aria-label="Ajustes">⚙</button>
-    </div>
-  </div>
-</header>
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand" href="#inicio" onclick="switchTab('inicio');return false;">
+      <span class="shield" aria-hidden="true"><span>JB</span></span>
+      <span class="brand-text">
+        <strong>Jogo Bonito</strong>
+        <small>Walking F.C.</small>
+      </span>
+    </a>
 
-<nav class="tabs-wrap" aria-label="Secciones">
-  <div class="tabs">
-    <button class="tab-btn active" data-tab="plantilla" type="button">👥 <span>Plantilla</span></button>
-    <button class="tab-btn" data-tab="partido" type="button">⚖️ <span>Partido</span></button>
-    <button class="tab-btn" data-tab="historial" type="button">📅 <span>Historial</span></button>
-    <button class="tab-btn" data-tab="ranking" type="button">🏆 <span>Ranking</span></button>
+    <nav class="side-nav" aria-label="Secciones">
+      <button class="tab-btn active" data-tab="inicio" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>
+        <span>Inicio</span>
+      </button>
+      <button class="tab-btn" data-tab="plantilla" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>Plantilla</span>
+      </button>
+      <button class="tab-btn" data-tab="partido" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m12 7 3.5 2.5-1.3 4.2h-4.4L8.5 9.5 12 7Z"/></svg>
+        <span>Partido</span>
+      </button>
+      <button class="tab-btn" data-tab="historial" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>
+        <span>Historial</span>
+      </button>
+      <button class="tab-btn" data-tab="ranking" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/></svg>
+        <span>Ranking</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-card">
+      <span class="eyebrow">Sede social</span>
+      <p>Campo de tierra, tercer tiempo de Primera. Aquí se corre poco, pero se juega bonito.</p>
+      <button class="text-btn" type="button" data-open-settings>Ajustes de conexión <span aria-hidden="true">→</span></button>
+    </div>
+
+    <div class="sidebar-foot">
+      <button class="theme-btn" id="btnTheme" type="button">
+        <svg class="ico-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/></svg>
+        <svg class="ico-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <span id="themeLabel">Modo claro</span>
+      </button>
+      <span class="version">v3.0</span>
+    </div>
+  </aside>
+
+  <div class="app-main">
+    <header class="topbar">
+      <div class="topbar-copy">
+        <span class="eyebrow" id="pageEyebrow">Vestuario</span>
+        <h1 id="pageTitle">Inicio</h1>
+      </div>
+      <div class="topbar-actions">
+        <button class="sync-pill" id="syncPill" data-state="local" type="button" title="Sincronizar con la nube">
+          <span class="sync-dot"></span><span id="syncText">Conectando…</span>
+        </button>
+        <button class="icon-btn" id="btnRefresh" type="button" title="Recargar datos" aria-label="Recargar datos">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+        </button>
+        <button class="icon-btn theme-icon" id="btnThemeTop" type="button" title="Cambiar tema" aria-label="Cambiar tema">
+          <svg class="ico-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/></svg>
+          <svg class="ico-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        </button>
+        <button class="icon-btn" id="btnSettings" type="button" title="Ajustes" aria-label="Ajustes">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="container">
+
+      <!-- ===================== INICIO ===================== -->
+      <section id="sec-inicio" class="section active">
+        <div class="home-hero">
+          <div class="home-hero-copy">
+            <span class="eyebrow"><span class="live-dot"></span> Temporada 2026/27</span>
+            <h2>Menos pachanga.<br><em>Más leyenda.</em></h2>
+            <p>Controla la plantilla, reparte equipos sin sangre y guarda cada acta. Las estadísticas se actualizan solas.</p>
+            <div class="hero-actions">
+              <button class="btn btn-primary" type="button" onclick="switchTab('plantilla')">
+                Elegir convocados
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </button>
+              <button class="btn btn-outline" type="button" onclick="switchTab('historial')">Ver actas</button>
+            </div>
+          </div>
+          <div class="hero-next">
+            <span class="eyebrow">Próxima jornada</span>
+            <b id="dashNextJornada">J1</b>
+            <small id="dashNextDate">Sin fecha confirmada</small>
+            <div class="hero-next-meta">
+              <span><b id="dashNextSelected">0</b> convocados</span>
+              <span><b id="dashNextMatches">0</b> actas</span>
+            </div>
+            <button class="btn btn-lime btn-sm" type="button" onclick="switchTab('partido')">Abrir acta</button>
+          </div>
+          <div class="hero-glow" aria-hidden="true"></div>
+        </div>
+
+        <div class="stat-grid" id="dashStats"></div>
+
+        <div class="home-grid">
+          <article class="panel panel-span-2">
+            <header class="panel-head">
+              <div><span class="eyebrow">Último partido</span><h3>Resultado reciente</h3></div>
+              <button class="text-btn" type="button" onclick="switchTab('historial')">Ver todo <span aria-hidden="true">→</span></button>
+            </header>
+            <div id="dashLastMatch"></div>
+          </article>
+
+          <article class="panel">
+            <header class="panel-head">
+              <div><span class="eyebrow">Pichichi</span><h3>Máximos goleadores</h3></div>
+            </header>
+            <div id="dashTopScorers"></div>
+          </article>
+        </div>
+
+        <article class="panel arcade-panel">
+          <header class="panel-head">
+            <div>
+              <span class="eyebrow">Calentamiento</span>
+              <h3>Pachanga arcade</h3>
+            </div>
+            <span class="arcade-best">Récord <b id="arcadeBest">0</b></span>
+          </header>
+          <p class="hint small">Rompe la defensa rival sin que el balón toque el suelo. Mueve la defensa con el dedo o las flechas. Si fallas, culpa al campo.</p>
+          <div class="arcade-stage">
+            <canvas id="arcadeCanvas" width="420" height="280" tabindex="0" aria-label="Minijuego Pachanga Arcade: rompe los ladrillos con un balón de fútbol moviendo la defensa"></canvas>
+            <div class="arcade-overlay" id="arcadeOverlay">
+              <span class="arcade-kicker">Jogo Bonito Arcade</span>
+              <h4 id="arcadeOverlayTitle">El calentamiento</h4>
+              <p id="arcadeOverlayText">La defensa rival, el árbitro y la resaca se interponen entre tú y la gloria. Sin correr, que las rodillas avisan.</p>
+              <button class="btn btn-primary" id="arcadeStart" type="button">Jugar</button>
+            </div>
+          </div>
+          <div class="arcade-hud">
+            <span>Puntos <b id="arcadeScore">0</b></span>
+            <span>Vidas <b id="arcadeLives">3</b></span>
+            <span>Nivel <b id="arcadeLevel">1</b></span>
+            <button class="text-btn" id="arcadePause" type="button">Pausa</button>
+            <button class="text-btn" id="arcadeRestart" type="button">Reiniciar</button>
+          </div>
+        </article>
+
+        <article class="panel">
+          <header class="panel-head">
+            <div><span class="eyebrow">Historia viva</span><h3>Récords del club</h3></div>
+            <button class="text-btn" type="button" data-share-ranking>Compartir ranking <span aria-hidden="true">→</span></button>
+          </header>
+          <div class="records-grid" id="dashRecords"></div>
+        </article>
+      </section>
+
+      <!-- ===================== PLANTILLA ===================== -->
+      <section id="sec-plantilla" class="section">
+        <h2 class="visually-hidden">Plantilla</h2>
+        <div class="section-head">
+          <div>
+            <p>Toca una tarjeta para convocar. Los números se actualizan solos al guardar el acta.</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-ghost" id="btnNewPlayer" type="button">+ Nuevo fichaje</button>
+            <button class="btn btn-primary" id="btnGenerate" type="button">Generar equipos</button>
+          </div>
+        </div>
+
+        <div class="roster-bar">
+          <div class="roster-count"><b id="playerCount">0</b><span>jugadores</span></div>
+          <div class="roster-tools">
+            <label class="select-wrap">
+              <span>Ordenar</span>
+              <select id="playerSort">
+                <option value="ovr">Media</option>
+                <option value="goles">Goles</option>
+                <option value="mvp">MVPs</option>
+                <option value="partidos">Partidos</option>
+                <option value="nombre">Nombre</option>
+                <option value="posicion">Posición</option>
+              </select>
+            </label>
+            <div class="view-toggle" id="viewToggle" role="group" aria-label="Vista de plantilla">
+              <button type="button" data-view="cards" class="active" aria-label="Vista de tarjetas" title="Tarjetas">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+              </button>
+              <button type="button" data-view="list" aria-label="Vista de lista" title="Lista">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="search-wrap">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="searchInput" type="search" placeholder="Buscar veterano…" autocomplete="off">
+          </div>
+          <div class="chips" id="posChips">
+            <button class="chip active" data-pos="ALL" type="button">Todos <b id="countAll">0</b></button>
+            <button class="chip" data-pos="POR" type="button">🧤 Porteros <b id="countPOR">0</b></button>
+            <button class="chip" data-pos="DEF" type="button">🛡️ Defensas <b id="countDEF">0</b></button>
+            <button class="chip" data-pos="MED" type="button">🎯 Medios <b id="countMED">0</b></button>
+            <button class="chip" data-pos="DEL" type="button">⚡ Delanteros <b id="countDEL">0</b></button>
+          </div>
+        </div>
+
+        <div class="action-bar">
+          <div class="selected-pill">Convocados <b id="selectedCount">0</b></div>
+          <button class="btn btn-outline btn-sm" id="btnSelectAll" type="button">Seleccionar todos</button>
+        </div>
+
+        <div id="loadingState" class="skeleton-grid" aria-hidden="true"></div>
+        <div id="playersGrid" class="players-grid"></div>
+        <div id="playersEmpty" class="empty-state" hidden>
+          <div class="empty-icon">🧢</div>
+          <h3>No hay nadie que coincida</h3>
+          <p>Prueba con otro nombre, cambia el filtro o ficha a un nuevo veterano.</p>
+          <button class="btn btn-primary" type="button" onclick="openPlayerModal(null)">+ Nuevo fichaje</button>
+        </div>
+        <div id="loadError" class="empty-state" hidden>
+          <div class="empty-icon">📡</div>
+          <h3>No se pudo conectar con Google Sheets</h3>
+          <p>Revisa la URL de tu API en Ajustes o inténtalo de nuevo.</p>
+          <button class="btn btn-primary" id="btnRetryLoad" type="button">Reintentar</button>
+        </div>
+
+        <div class="selection-dock" id="selectionDock" hidden>
+          <div><b id="dockCount">0</b><span>convocados</span></div>
+          <button class="btn btn-primary btn-sm" id="dockGenerate" type="button">Generar equipos</button>
+        </div>
+      </section>
+
+      <!-- ===================== PARTIDO ===================== -->
+      <section id="sec-partido" class="section">
+        <h2 class="visually-hidden">Día de partido</h2>
+        <div class="section-head">
+          <div>
+            <p>Anota goles y MVP. Si se te olvida algo, podrás corregirlo desde el historial sin descuadrar nada.</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-outline" id="btnShuffle" type="button">Re-sortear</button>
+            <button class="btn btn-outline" id="btnWhatsapp" type="button">Compartir</button>
+            <button class="btn btn-primary" id="btnSaveMatch" type="button">Guardar acta</button>
+          </div>
+        </div>
+
+        <div id="emptyMatch" class="empty-state">
+          <div class="empty-icon">⚽</div>
+          <h3>Todavía no hay equipos</h3>
+          <p>Ve a <strong>Plantilla</strong>, selecciona a los convocados y pulsa “Generar equipos”.</p>
+          <button class="btn btn-primary" type="button" onclick="switchTab('plantilla')">Ir a la plantilla</button>
+        </div>
+
+        <div id="matchContent" hidden>
+          <div class="scoreboard">
+            <div class="score-team team-a">
+              <span class="team-dot"></span>
+              <div><b>Equipo A</b><small id="avgA">Media –</small></div>
+            </div>
+            <div class="score-display">
+              <span id="scoreA">0</span><i>:</i><span id="scoreB">0</span>
+            </div>
+            <div class="score-team team-b">
+              <div><b>Equipo B</b><small id="avgB">Media –</small></div>
+              <span class="team-dot"></span>
+            </div>
+            <div class="balance">
+              <div class="balance-bar"><span id="balanceFill"></span></div>
+              <small id="balanceText">Equilibrio perfecto</small>
+            </div>
+          </div>
+
+          <div class="match-meta">
+            <label class="meta-field"><span>Jornada</span><input type="number" id="matchJornada" min="1" step="1"></label>
+            <label class="meta-field"><span>Fecha</span><input type="date" id="matchFecha"></label>
+            <label class="meta-field grow"><span>Notas del partido</span><input type="text" id="matchNotas" maxlength="140" placeholder="Ej: frío, campo pesado, arbitraje casero…"></label>
+          </div>
+
+          <p class="hint small move-hint">⇄ para mover a un jugador de equipo · ⭐ para el MVP · en ordenador también puedes arrastrar la fila</p>
+
+          <div class="teams-grid">
+            <div class="team-box team-box-a">
+              <div class="team-header">
+                <h3><span class="team-dot"></span> Equipo A</h3>
+                <div class="team-summary"><span id="sumA">0</span> media · <b id="goalsA">0</b> goles</div>
+              </div>
+              <div id="listTeamA"></div>
+            </div>
+            <div class="team-box team-box-b">
+              <div class="team-header">
+                <h3><span class="team-dot"></span> Equipo B</h3>
+                <div class="team-summary"><span id="sumB">0</span> media · <b id="goalsB">0</b> goles</div>
+              </div>
+              <div id="listTeamB"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== HISTORIAL ===================== -->
+      <section id="sec-historial" class="section">
+        <h2 class="visually-hidden">Historial de actas</h2>
+        <div class="section-head">
+          <div>
+            <p>Corrige cualquier jornada pasada: los goles, MVPs y partidos jugados se ajustan automáticamente.</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-outline" id="btnSyncMatches" type="button">Sincronizar</button>
+            <button class="btn btn-primary" type="button" onclick="switchTab('partido')">+ Nueva acta</button>
+          </div>
+        </div>
+
+        <div class="history-toolbar">
+          <div class="search-wrap">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="historySearch" type="search" placeholder="Buscar por jornada, jugador o nota…" autocomplete="off">
+          </div>
+          <div class="chips" id="historyFilters">
+            <button class="chip active" data-history-filter="all" type="button">Todas</button>
+            <button class="chip" data-history-filter="mvp" type="button">Con MVP</button>
+            <button class="chip" data-history-filter="notes" type="button">Con notas</button>
+            <button class="chip" data-history-filter="pending" type="button">Pendientes</button>
+          </div>
+        </div>
+
+        <div class="history-stats" id="historyStats"></div>
+        <div class="list-meta" id="historyCount"></div>
+        <div id="historyList" class="history-list"></div>
+        <div id="historyEmpty" class="empty-state" hidden>
+          <div class="empty-icon">🗓️</div>
+          <h3>Aún no hay actas guardadas</h3>
+          <p>Cuando termines el próximo partido pulsa “Guardar acta”. Aquí podrás consultarlo y editarlo todo.</p>
+          <button class="btn btn-primary" type="button" onclick="switchTab('plantilla')">Generar equipos</button>
+        </div>
+        <div id="historyNoResults" class="empty-state" hidden>
+          <div class="empty-icon">🔎</div>
+          <h3>Sin resultados</h3>
+          <p>Prueba con otra búsqueda o cambia el filtro.</p>
+        </div>
+        <p class="hint center" id="historyStorageHint"></p>
+      </section>
+
+      <!-- ===================== RANKING ===================== -->
+      <section id="sec-ranking" class="section">
+        <h2 class="visually-hidden">Ranking de leyendas</h2>
+        <div class="section-head">
+          <div>
+            <p>Goles, MVPs, victorias y forma reciente. El vestuario no miente… aunque el cronómetro sí.</p>
+          </div>
+          <div class="head-actions">
+            <div class="search-wrap compact">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input id="rankSearch" type="search" placeholder="Buscar leyenda…" autocomplete="off">
+            </div>
+            <button class="btn btn-outline" id="btnCompare" type="button">Comparar</button>
+            <button class="btn btn-outline" type="button" data-share-ranking>Compartir</button>
+          </div>
+        </div>
+
+        <div id="podium" class="podium"></div>
+        <div class="history-stats" id="rankStats"></div>
+
+        <div class="rank-table-wrap panel">
+          <table class="stats-table" id="rankTable">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th data-sort="nombre" class="sortable">Veterano</th>
+                <th data-sort="posicion" class="sortable hide-md">Pos</th>
+                <th data-sort="ovr" class="sortable">Media</th>
+                <th data-sort="goles" class="sortable active">Goles</th>
+                <th data-sort="mvp" class="sortable">MVP</th>
+                <th data-sort="partidos" class="sortable hide-md">PJ</th>
+                <th data-sort="victorias" class="sortable hide-lg">V</th>
+                <th data-sort="winrate" class="sortable hide-lg">%V</th>
+                <th class="hide-md">Forma</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="rankingBody"></tbody>
+          </table>
+        </div>
+
+        <div id="rankingCards" class="ranking-cards"></div>
+
+        <div id="rankEmpty" class="empty-state" hidden>
+          <div class="empty-icon">🏆</div>
+          <h3>Sin leyendas todavía</h3>
+          <p>Ficha a tu primer veterano para empezar a repartir gloria.</p>
+          <button class="btn btn-primary" type="button" onclick="openPlayerModal(null)">+ Nuevo fichaje</button>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="app-footer">
+      <span>Jogo Bonito Walking F.C. · Vestuario digital</span>
+      <span>Hecho para seguir jugando.</span>
+    </footer>
   </div>
+</div>
+
+<nav class="bottom-nav" aria-label="Navegación principal">
+  <button class="tab-btn active" data-tab="inicio" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>
+    <span>Inicio</span>
+  </button>
+  <button class="tab-btn" data-tab="plantilla" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    <span>Plantilla</span>
+  </button>
+  <button class="tab-btn" data-tab="partido" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m12 7 3.5 2.5-1.3 4.2h-4.4L8.5 9.5 12 7Z"/></svg>
+    <span>Partido</span>
+  </button>
+  <button class="tab-btn" data-tab="historial" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>
+    <span>Historial</span>
+  </button>
+  <button class="tab-btn" data-tab="ranking" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/></svg>
+    <span>Ranking</span>
+  </button>
 </nav>
 
-<main class="container">
-
-  <!-- ===================== PLANTILLA ===================== -->
-  <section id="sec-plantilla" class="section active">
-    <div class="hero-card">
-      <div class="hero-info">
-        <h2>Bolsa de veteranos</h2>
-        <p>Marca quién se apunta, genera dos equipos equilibrados y a jugar. Los números se actualizan solos al guardar el acta.</p>
-      </div>
-      <div class="dash-grid">
-        <div class="dash-item"><b id="dashPlayers">0</b><small>Veteranos</small></div>
-        <div class="dash-item"><b id="dashSelected">0</b><small>Convocados</small></div>
-        <div class="dash-item"><b id="dashAvg">–</b><small>Media</small></div>
-        <div class="dash-item"><b id="dashMatches">0</b><small>Actas</small></div>
-      </div>
-    </div>
-
-    <div class="action-bar">
-      <div class="selected-pill">Convocados <b id="selectedCount">0</b></div>
-      <div class="action-btns">
-        <button class="btn btn-outline" id="btnSelectAll" type="button">Seleccionar todos</button>
-        <button class="btn btn-ghost" id="btnNewPlayer" type="button">+ Nuevo fichaje</button>
-        <button class="btn btn-primary" id="btnGenerate" type="button">⚖️ Generar equipos</button>
-      </div>
-    </div>
-
-    <div class="toolbar">
-      <div class="search-wrap">
-        <span aria-hidden="true">🔎</span>
-        <input id="searchInput" type="search" placeholder="Buscar veterano…" autocomplete="off">
-      </div>
-      <div class="chips" id="posChips">
-        <button class="chip active" data-pos="ALL" type="button">Todos</button>
-        <button class="chip" data-pos="POR" type="button">🧤 POR</button>
-        <button class="chip" data-pos="DEF" type="button">🛡️ DEF</button>
-        <button class="chip" data-pos="MED" type="button">🎯 MED</button>
-        <button class="chip" data-pos="DEL" type="button">⚡ DEL</button>
-      </div>
-    </div>
-
-    <div id="loadingState" class="skeleton-grid" aria-hidden="true"></div>
-    <div id="playersGrid" class="players-grid"></div>
-    <div id="playersEmpty" class="empty-state" hidden>
-      <div class="empty-icon">🧢</div>
-      <h3>No hay nadie que coincida</h3>
-      <p>Prueba con otro nombre, cambia el filtro o ficha a un nuevo veterano.</p>
-      <button class="btn btn-primary" type="button" onclick="openPlayerModal(null)">+ Nuevo fichaje</button>
-    </div>
-    <div id="loadError" class="empty-state" hidden>
-      <div class="empty-icon">📡</div>
-      <h3>No se pudo conectar con Google Sheets</h3>
-      <p>Revisa la URL de tu API en ⚙ Ajustes o inténtalo de nuevo.</p>
-      <button class="btn btn-primary" id="btnRetryLoad" type="button">Reintentar</button>
-    </div>
-  </section>
-
-  <!-- ===================== PARTIDO ===================== -->
-  <section id="sec-partido" class="section">
-    <div class="section-head">
-      <div>
-        <h2>Acta del partido</h2>
-        <p>Anota goles y MVP. Si se te olvida algo, podrás corregirlo desde el historial sin descuadrar las estadísticas.</p>
-      </div>
-      <div class="head-actions">
-        <button class="btn btn-outline" id="btnShuffle" type="button">🎲 Re-sortear</button>
-        <button class="btn btn-outline" id="btnWhatsapp" type="button">📲 Compartir</button>
-        <button class="btn btn-primary" id="btnSaveMatch" type="button">🏁 Guardar acta</button>
-      </div>
-    </div>
-
-    <div id="emptyMatch" class="empty-state">
-      <div class="empty-icon">⚽</div>
-      <h3>Todavía no hay equipos</h3>
-      <p>Ve a <strong>Plantilla</strong>, selecciona a los convocados y pulsa “Generar equipos”.</p>
-      <button class="btn btn-primary" type="button" onclick="switchTab('plantilla')">Ir a la plantilla</button>
-    </div>
-
-    <div id="matchContent" hidden>
-      <div class="scoreboard">
-        <div class="score-team team-a">
-          <span class="team-dot"></span>
-          <div><b>Equipo A</b><small id="avgA">Media –</small></div>
-        </div>
-        <div class="score-display">
-          <span id="scoreA">0</span><i>:</i><span id="scoreB">0</span>
-        </div>
-        <div class="score-team team-b">
-          <div><b>Equipo B</b><small id="avgB">Media –</small></div>
-          <span class="team-dot"></span>
-        </div>
-        <div class="balance">
-          <div class="balance-bar"><span id="balanceFill"></span></div>
-          <small id="balanceText">Equilibrio perfecto</small>
-        </div>
-      </div>
-
-      <div class="match-meta">
-        <label class="meta-field"><span>Jornada</span><input type="number" id="matchJornada" min="1" step="1"></label>
-        <label class="meta-field"><span>Fecha</span><input type="date" id="matchFecha"></label>
-        <label class="meta-field grow"><span>Notas del partido</span><input type="text" id="matchNotas" maxlength="140" placeholder="Ej: frío, campo pesado, arbitraje casero…"></label>
-      </div>
-
-      <div class="teams-grid">
-        <div class="team-box team-box-a">
-          <div class="team-header">
-            <h3><span class="team-dot"></span> Equipo A</h3>
-            <div class="team-summary"><span id="sumA">0</span> OVR · <b id="goalsA">0</b> goles</div>
-          </div>
-          <div id="listTeamA"></div>
-        </div>
-        <div class="team-box team-box-b">
-          <div class="team-header">
-            <h3><span class="team-dot"></span> Equipo B</h3>
-            <div class="team-summary"><span id="sumB">0</span> OVR · <b id="goalsB">0</b> goles</div>
-          </div>
-          <div id="listTeamB"></div>
-        </div>
-      </div>
-
-      <p class="hint center">Truco: usa los botones ⭐ para elegir al MVP. Después podrás editar el acta desde <strong>Historial</strong>.</p>
-    </div>
-  </section>
-
-  <!-- ===================== HISTORIAL ===================== -->
-  <section id="sec-historial" class="section">
-    <div class="section-head">
-      <div>
-        <h2>Historial de actas</h2>
-        <p>Corrige cualquier jornada pasada: los goles, MVPs y partidos jugados se ajustan automáticamente.</p>
-      </div>
-      <div class="head-actions">
-        <button class="btn btn-outline" id="btnSyncMatches" type="button">🔄 Sincronizar</button>
-        <button class="btn btn-primary" type="button" onclick="switchTab('partido')">+ Nueva acta</button>
-      </div>
-    </div>
-    <div class="history-stats" id="historyStats"></div>
-    <div id="historyList" class="history-list"></div>
-    <div id="historyEmpty" class="empty-state" hidden>
-      <div class="empty-icon">🗓️</div>
-      <h3>Aún no hay actas guardadas</h3>
-      <p>Cuando termines el próximo partido pulsa “Guardar acta”. Aquí podrás consultarlo y editarlo todo.</p>
-      <button class="btn btn-primary" type="button" onclick="switchTab('plantilla')">Generar equipos</button>
-    </div>
-    <p class="hint center" id="historyStorageHint"></p>
-  </section>
-
-  <!-- ===================== RANKING ===================== -->
-  <section id="sec-ranking" class="section">
-    <div class="section-head">
-      <div>
-        <h2>Ranking de leyendas</h2>
-        <p>Goles, MVPs y forma reciente. El vestuario no miente… aunque el cronómetro sí.</p>
-      </div>
-      <div class="head-actions">
-        <div class="search-wrap compact">
-          <span aria-hidden="true">🔎</span>
-          <input id="rankSearch" type="search" placeholder="Buscar leyenda…" autocomplete="off">
-        </div>
-      </div>
-    </div>
-    <div id="podium" class="podium"></div>
-    <div class="history-stats" id="rankStats"></div>
-    <div class="table-wrap">
-      <table class="stats-table" id="rankTable">
-        <thead>
-          <tr>
-            <th>#</th>
-            <th data-sort="nombre" class="sortable">Veterano</th>
-            <th data-sort="posicion" class="sortable hide-sm">Pos</th>
-            <th data-sort="ovr" class="sortable">OVR</th>
-            <th data-sort="goles" class="sortable active">⚽ Goles</th>
-            <th data-sort="mvp" class="sortable">⭐ MVP</th>
-            <th data-sort="partidos" class="sortable hide-sm">👟 PJ</th>
-            <th data-sort="ratio" class="sortable hide-sm">G/P</th>
-            <th class="hide-sm">Forma</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody id="rankingBody"></tbody>
-      </table>
-    </div>
-    <div id="rankEmpty" class="empty-state" hidden>
-      <div class="empty-icon">🏆</div>
-      <h3>Sin leyendas todavía</h3>
-      <p>Ficha a tu primer veterano para empezar a repartir gloria.</p>
-      <button class="btn btn-primary" type="button" onclick="openPlayerModal(null)">+ Nuevo fichaje</button>
-    </div>
-  </section>
-
-</main>
 <!-- ===================== MODAL JUGADOR ===================== -->
 <div class="modal-overlay" id="playerModal" role="dialog" aria-modal="true" aria-labelledby="playerModalTitle">
   <div class="modal modal-lg">
     <div class="modal-head">
       <div>
-        <h3 id="playerModalTitle">➕ Nuevo fichaje</h3>
+        <span class="eyebrow">Ficha del veterano</span>
+        <h3 id="playerModalTitle">Nuevo fichaje</h3>
         <p class="hint" id="playerModalSubtitle">Añade a un veterano a la plantilla.</p>
       </div>
       <button class="icon-btn" type="button" data-close="playerModal" aria-label="Cerrar">✕</button>
     </div>
 
-    <div class="form-grid">
+    <div class="player-modal-grid">
       <div class="form-col">
         <div class="form-control">
           <label for="playerName">Nombre o apodo *</label>
@@ -273,37 +481,42 @@
           </div>
         </div>
         <details class="details-box" id="statsEditor" hidden>
-          <summary>✏️ Ajuste manual de totales</summary>
+          <summary>Ajuste manual de totales</summary>
           <div class="stat-inputs">
-            <label>⚽ Goles<input type="number" id="statGoles" min="0" step="1"></label>
-            <label>⭐ MVPs<input type="number" id="statMvp" min="0" step="1"></label>
-            <label>👟 Partidos<input type="number" id="statPartidos" min="0" step="1"></label>
+            <label>Goles<input type="number" id="statGoles" min="0" step="1"></label>
+            <label>MVPs<input type="number" id="statMvp" min="0" step="1"></label>
+            <label>Partidos<input type="number" id="statPartidos" min="0" step="1"></label>
           </div>
-          <p class="hint small" style="margin-top:8px">Úsalo para corregir totales antiguos. Para un partido concreto, edita el acta desde <b>Historial</b>.</p>
+          <p class="hint small">Úsalo para corregir totales antiguos. Para un partido concreto, edita el acta desde <b>Historial</b>.</p>
         </details>
-        <div class="profile-block" id="playerProfile" hidden></div>
       </div>
 
       <div class="form-col">
         <div class="ovr-live">
           <span id="ovrLive">72</span>
-          <small>OVR</small>
-          <button class="btn btn-outline btn-xs" type="button" id="btnPosPreset">✨ Ajustar a posición</button>
+          <small>Media general</small>
+          <button class="btn btn-outline btn-xs" type="button" id="btnPosPreset">Ajustar a posición</button>
         </div>
+        <div class="radar" id="playerRadar" aria-hidden="true"></div>
         <div class="attr-list">
-          <div class="attr-row"><span class="attr-label"><em>PAC</em> Ritmo</span><input type="number" id="attrPac" min="1" max="99" value="60"></div>
-          <div class="attr-row"><span class="attr-label"><em>SHO</em> Tiro</span><input type="number" id="attrSho" min="1" max="99" value="65"></div>
-          <div class="attr-row"><span class="attr-label"><em>PAS</em> Pases</span><input type="number" id="attrPas" min="1" max="99" value="70"></div>
-          <div class="attr-row"><span class="attr-label"><em>DRI</em> Regate</span><input type="number" id="attrDri" min="1" max="99" value="65"></div>
+          <div class="attr-row"><span class="attr-label"><em>RIT</em> Ritmo</span><input type="number" id="attrPac" min="1" max="99" value="60"></div>
+          <div class="attr-row"><span class="attr-label"><em>TIR</em> Tiro</span><input type="number" id="attrSho" min="1" max="99" value="65"></div>
+          <div class="attr-row"><span class="attr-label"><em>PAS</em> Pase</span><input type="number" id="attrPas" min="1" max="99" value="70"></div>
+          <div class="attr-row"><span class="attr-label"><em>REG</em> Regate</span><input type="number" id="attrDri" min="1" max="99" value="65"></div>
           <div class="attr-row"><span class="attr-label"><em>DEF</em> Defensa</span><input type="number" id="attrDef" min="1" max="99" value="65"></div>
-          <div class="attr-row"><span class="attr-label"><em>PHY</em> Físico</span><input type="number" id="attrPhy" min="1" max="99" value="70"></div>
+          <div class="attr-row"><span class="attr-label"><em>FÍS</em> Físico</span><input type="number" id="attrPhy" min="1" max="99" value="70"></div>
         </div>
       </div>
     </div>
 
-    <div class="modal-actions">
-      <button class="btn btn-outline" type="button" data-close="playerModal">Cancelar</button>
-      <button class="btn btn-primary" id="btnSavePlayer" type="button">Guardar en la nube</button>
+    <div class="profile-block" id="playerProfile" hidden></div>
+
+    <div class="modal-actions split">
+      <button class="btn btn-danger-ghost" type="button" id="btnDeletePlayer" hidden>Eliminar jugador</button>
+      <div>
+        <button class="btn btn-outline" type="button" data-close="playerModal">Cancelar</button>
+        <button class="btn btn-primary" id="btnSavePlayer" type="button">Guardar en la nube</button>
+      </div>
     </div>
   </div>
 </div>
@@ -313,7 +526,8 @@
   <div class="modal modal-lg">
     <div class="modal-head">
       <div>
-        <h3 id="editMatchTitle">✏️ Editar acta</h3>
+        <span class="eyebrow">Corrección de acta</span>
+        <h3 id="editMatchTitle">Editar acta</h3>
         <p class="hint">Cambia lo que haga falta: los totales se recalculan con la diferencia.</p>
       </div>
       <button class="icon-btn" type="button" data-close="matchModal" aria-label="Cerrar">✕</button>
@@ -349,7 +563,7 @@
     </div>
 
     <div class="form-control">
-      <label for="editMvp">⭐ MVP del partido</label>
+      <label for="editMvp">MVP del partido</label>
       <select id="editMvp"></select>
     </div>
 
@@ -365,7 +579,8 @@
   <div class="modal">
     <div class="modal-head">
       <div>
-        <h3 id="settingsTitle">⚙ Conexión y datos</h3>
+        <span class="eyebrow">Conexión</span>
+        <h3 id="settingsTitle">Ajustes y datos</h3>
         <p class="hint">Todo se guarda en tu Google Sheets mediante SheetDB.</p>
       </div>
       <button class="icon-btn" type="button" data-close="settingsModal" aria-label="Cerrar">✕</button>
@@ -389,7 +604,7 @@
         <li>En la fila 1 escribe exactamente: <code>id</code>, <code>jornada</code>, <code>fecha</code>, <code>data</code>.</li>
         <li>No hace falta crear otra API: <b>no</b> toques la URL de la plantilla. La app usa la misma URL con <code>?sheet=Partidos</code>.</li>
       </ol>
-      <p class="hint small">Cada acta se guarda como un JSON en la columna <code>data</code>. No edites esa columna a mano; usa el botón ✏️ del historial.</p>
+      <p class="hint small">Cada acta se guarda como un JSON en la columna <code>data</code>. No edites esa columna a mano; usa el botón de editar del historial.</p>
     </details>
 
     <details class="details-box">
@@ -402,12 +617,37 @@
     </details>
 
     <div class="modal-actions split">
-      <button class="btn btn-outline" type="button" onclick="exportBackup()">⬇ Copia de seguridad</button>
+      <div class="export-group">
+        <button class="btn btn-outline btn-sm" type="button" onclick="exportBackup()">Copia JSON</button>
+        <button class="btn btn-outline btn-sm" type="button" onclick="exportStatsCSV()">Estadísticas CSV</button>
+      </div>
       <div>
         <button class="btn btn-outline" type="button" data-close="settingsModal">Cerrar</button>
         <button class="btn btn-primary" id="btnSaveSettings" type="button">Guardar conexión</button>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- ===================== COMPARAR JUGADORES ===================== -->
+<div class="modal-overlay" id="compareModal" role="dialog" aria-modal="true" aria-labelledby="compareTitle">
+  <div class="modal modal-lg">
+    <div class="modal-head">
+      <div>
+        <span class="eyebrow">Duelo de vestuario</span>
+        <h3 id="compareTitle">Comparar jugadores</h3>
+        <p class="hint">Elige dos leyendas y mira quién manda en cada apartado.</p>
+      </div>
+      <button class="icon-btn" type="button" data-close="compareModal" aria-label="Cerrar">✕</button>
+    </div>
+
+    <div class="compare-pickers">
+      <label class="form-control"><span>Jugador A</span><select id="compareA"></select></label>
+      <span class="compare-vs">VS</span>
+      <label class="form-control"><span>Jugador B</span><select id="compareB"></select></label>
+    </div>
+
+    <div id="compareBody"></div>
   </div>
 </div>
 
@@ -424,6 +664,7 @@
 </div>
 
 <div id="toasts" class="toasts" aria-live="polite"></div>
+<div id="confettiLayer" class="confetti-layer" aria-hidden="true"></div>
 
 <script src="app.js"></script>
 </body>

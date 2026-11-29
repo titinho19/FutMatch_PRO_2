@@ -1,7 +1,7 @@
 'use strict';
 
 /* ============================================================
-   JOGO BONITO WALKING F.C. — Lógica v2
+   JOGO BONITO WALKING F.C. — Lógica v3
    Hoja de jugadores (SheetDB): id, nombre, posicion, pac, sho,
    pas, dri, def, phy, foto, goles, mvp, partidos
    Hoja de actas (misma API, ?sheet=Partidos): id, jornada,
@@ -20,7 +20,9 @@ const LS = {
   selected: 'jb_selected_v2',
   tab: 'jb_tab_v2',
   syncAt: 'jb_sync_at_v2',
-  deleted: 'jb_deleted_matches_v2'
+  deleted: 'jb_deleted_matches_v2',
+  theme: 'jb_theme_v3',
+  playerView: 'jb_player_view_v3'
 };
 const POS_PRESETS = {
   POR: { pac: 48, sho: 32, pas: 58, dri: 45, def: 82, phy: 80 },
@@ -90,8 +92,12 @@ const state = {
   draft: blankDraft(),
   search: '',
   posFilter: 'ALL',
+  playerSort: 'ovr',
+  playerView: 'cards',
   rankQuery: '',
   rankSort: { key: 'goles', dir: -1 },
+  historyQuery: '',
+  historyFilter: 'all',
   editingPlayerId: null,
   photo: '',
   editingMatchId: null,
@@ -101,7 +107,8 @@ const state = {
   booted: false,
   online: true,
   saving: false,
-  remoteWarned: false
+  remoteWarned: false,
+  theme: 'dark'
 };
 
 /* ================= FECHAS / IDS / AVATARES ================= */
@@ -164,6 +171,56 @@ function safePos(pos) {
 }
 function playerById(id) {
   return state.players.find((p) => String(p.id) === String(id));
+}
+
+/* ================= TEMA ================= */
+function applyTheme(theme) {
+  const t = theme === 'light' ? 'light' : 'dark';
+  state.theme = t;
+  document.documentElement.dataset.theme = t;
+  lsSet(LS.theme, t);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = t === 'dark' ? '#070b08' : '#eef3e8';
+  const label = $('#themeLabel');
+  if (label) label.textContent = t === 'dark' ? 'Modo claro' : 'Modo oscuro';
+}
+function toggleTheme() {
+  applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+}
+
+/* ================= FESTEJO ================= */
+function celebrate() {
+  const layer = $('#confettiLayer');
+  if (!layer) return;
+  const colors = ['#d9ff57', '#3ddc84', '#72d5ff', '#ffd25e', '#ff6b6b', '#ffffff'];
+  for (let i = 0; i < 36; i++) {
+    const piece = document.createElement('span');
+    piece.className = 'confetti-piece';
+    piece.style.left = Math.random() * 100 + '%';
+    piece.style.background = colors[i % colors.length];
+    piece.style.animationDelay = (Math.random() * 0.35).toFixed(2) + 's';
+    piece.style.animationDuration = (1.3 + Math.random() * 0.8).toFixed(2) + 's';
+    piece.style.transform = 'rotate(' + Math.round(Math.random() * 180) + 'deg)';
+    layer.appendChild(piece);
+    setTimeout(() => piece.remove(), 2600);
+  }
+}
+
+/* ================= DESCARGA ================= */
+function downloadFile(content, filename, type) {
+  const blob = new Blob([content], { type: type || 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2500);
+}
+function csvCell(value) {
+  const s = String(value == null ? '' : value);
+  return /[";\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 }
 
 /* ================= MARCADOR / ESTADÍSTICAS DE ACTAS ================= */
@@ -238,6 +295,62 @@ function formaHTML(playerId) {
     return '<span class="form-dot ' + out + '" title="' + esc(title) + '">' + out + '</span>';
   }).join('');
   return '<div class="form-dots">' + dots + '</div>';
+}
+function playerRecord(playerId) {
+  const id = String(playerId);
+  let v = 0, e = 0, d = 0, gf = 0, gc = 0;
+  state.matches.forEach((m) => {
+    const inA = (m.teamA || []).some((p) => String(p.id) === id);
+    const inB = (m.teamB || []).some((p) => String(p.id) === id);
+    if (!inA && !inB) return;
+    const [ga, gb] = matchScore(m);
+    const own = inA ? ga : gb;
+    const rival = inA ? gb : ga;
+    gf += own;
+    gc += rival;
+    if (own > rival) v++;
+    else if (own < rival) d++;
+    else e++;
+  });
+  const pj = v + e + d;
+  return { v: v, e: e, d: d, gf: gf, gc: gc, pj: pj, winrate: pj ? (v / pj) * 100 : 0 };
+}
+function clubTotals() {
+  let goals = 0;
+  let biggest = null;
+  let maxGoals = null;
+  let appearances = 0;
+  state.matches.forEach((m) => {
+    const [a, b] = matchScore(m);
+    goals += a + b;
+    appearances += (m.teamA || []).length + (m.teamB || []).length;
+    const diff = Math.abs(a - b);
+    if (!biggest || diff > biggest.diff || (diff === biggest.diff && a + b > biggest.total)) {
+      biggest = { diff: diff, total: a + b, a: a, b: b, m: m };
+    }
+    Object.keys(m.goals || {}).forEach((pid) => {
+      const g = Number(m.goals[pid]) || 0;
+      if (g > 0) {
+        const roster = [...(m.teamA || []), ...(m.teamB || [])];
+        const entry = roster.find((p) => String(p.id) === String(pid));
+        if (entry && (!maxGoals || g > maxGoals.g)) maxGoals = { g: g, name: entry.nombre, m: m };
+      }
+    });
+  });
+  return {
+    goals: goals,
+    avgGoals: state.matches.length ? goals / state.matches.length : 0,
+    mvps: state.matches.filter((m) => m.mvpId).length,
+    appearances: appearances,
+    biggest: biggest,
+    maxGoals: maxGoals
+  };
+}
+function topScorers(limit) {
+  return [...state.players]
+    .filter((p) => Number(p.goles) > 0)
+    .sort((a, b) => Number(b.goles) - Number(a.goles) || Number(b.mvp) - Number(a.mvp) || overall(b) - overall(a))
+    .slice(0, limit || 3);
 }
 
 /* ================= ALMACENAMIENTO ================= */
@@ -535,6 +648,56 @@ function renderAll() {
   renderHistory();
   renderRanking();
 }
+function positionCounts() {
+  const counts = { ALL: state.players.length, POR: 0, DEF: 0, MED: 0, DEL: 0 };
+  state.players.forEach((p) => { counts[safePos(p.posicion)]++; });
+  return counts;
+}
+function playerCardHTML(p, crown) {
+  const ovr = overall(p);
+  const pos = safePos(p.posicion);
+  const selected = state.selected.has(p.id);
+  return '<article class="player-card ' + tierClass(ovr) + (selected ? ' selected' : '') + '" data-id="' + esc(p.id) + '" aria-pressed="' + selected + '">' +
+    '<div class="check-badge" aria-hidden="true">✓</div>' +
+    '<button class="card-edit" type="button" data-action="edit" aria-label="Editar ' + esc(p.nombre) + '" title="Editar ficha">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>' +
+    '</button>' +
+    '<div class="card-top">' +
+      '<span class="pos-tag pos-' + pos + '">' + pos + '</span>' +
+      '<span class="ovr-badge"><b>' + ovr + '</b><small>MEDIA</small></span>' +
+    '</div>' +
+    '<div class="avatar">' + avatarImg(p, '', 'Foto de ' + p.nombre) + crown + '</div>' +
+    '<h3 class="player-name" title="' + esc(p.nombre) + '">' + esc(p.nombre) + '</h3>' +
+    '<div class="fifa-stats">' +
+      '<span><em>RIT</em><b>' + p.pac + '</b></span><span><em>TIR</em><b>' + p.sho + '</b></span><span><em>PAS</em><b>' + p.pas + '</b></span>' +
+      '<span><em>REG</em><b>' + p.dri + '</b></span><span><em>DEF</em><b>' + p.def + '</b></span><span><em>FÍS</em><b>' + p.phy + '</b></span>' +
+    '</div>' +
+    '<div class="mini-stats">' +
+      '<div><b>' + p.goles + '</b>Goles</div>' +
+      '<div><b>' + p.mvp + '</b>MVP</div>' +
+      '<div><b>' + p.partidos + '</b>PJ</div>' +
+    '</div>' +
+  '</article>';
+}
+function playerRowHTML(p, crown) {
+  const ovr = overall(p);
+  const pos = safePos(p.posicion);
+  const selected = state.selected.has(p.id);
+  return '<article class="player-row' + (selected ? ' selected' : '') + '" data-id="' + esc(p.id) + '" aria-pressed="' + selected + '">' +
+    '<div class="check-badge" aria-hidden="true">✓</div>' +
+    avatarImg(p, 'row-avatar', 'Foto de ' + p.nombre) +
+    '<div class="pr-name"><b>' + esc(p.nombre) + crown + '</b><small><span class="pos-tag pos-' + pos + '">' + pos + '</span> Media ' + ovr + '</small></div>' +
+    '<div class="pr-metrics">' +
+      '<span><b>' + p.goles + '</b>Goles</span>' +
+      '<span><b>' + p.mvp + '</b>MVP</span>' +
+      '<span><b>' + p.partidos + '</b>PJ</span>' +
+    '</div>' +
+    '<div class="pr-ovr">' + ovr + '</div>' +
+    '<button class="pr-edit" type="button" data-action="edit" aria-label="Editar ' + esc(p.nombre) + '">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>' +
+    '</button>' +
+  '</article>';
+}
 function renderPlayers() {
   const grid = $('#playersGrid');
   if (!grid) return;
@@ -542,7 +705,14 @@ function renderPlayers() {
   const list = state.players
     .filter((p) => (!q || p.nombre.toLowerCase().includes(q)) &&
       (state.posFilter === 'ALL' || safePos(p.posicion) === state.posFilter))
-    .sort((a, b) => overall(b) - overall(a) || a.nombre.localeCompare(b.nombre));
+    .sort((a, b) => {
+      if (state.playerSort === 'nombre') return a.nombre.localeCompare(b.nombre);
+      if (state.playerSort === 'posicion') return safePos(a.posicion).localeCompare(safePos(b.posicion)) || overall(b) - overall(a);
+      if (state.playerSort === 'goles') return Number(b.goles) - Number(a.goles) || overall(b) - overall(a);
+      if (state.playerSort === 'mvp') return Number(b.mvp) - Number(a.mvp) || Number(b.goles) - Number(a.goles);
+      if (state.playerSort === 'partidos') return Number(b.partidos) - Number(a.partidos) || overall(b) - overall(a);
+      return overall(b) - overall(a) || a.nombre.localeCompare(b.nombre);
+    });
 
   let topScorerId = null;
   let maxGoals = 0;
@@ -550,51 +720,142 @@ function renderPlayers() {
     if (Number(p.goles) > maxGoals) { maxGoals = Number(p.goles); topScorerId = p.id; }
   });
 
+  grid.classList.toggle('list-view', state.playerView === 'list');
   grid.innerHTML = list.map((p) => {
-    const ovr = overall(p);
-    const pos = safePos(p.posicion);
-    const selected = state.selected.has(p.id);
     const crown = topScorerId === p.id && maxGoals > 0 ? '<span class="crown" title="Máximo goleador">👑</span>' : '';
-    return '<article class="player-card ' + tierClass(ovr) + (selected ? ' selected' : '') + '" data-id="' + esc(p.id) + '">' +
-      '<div class="check-badge">✓</div>' +
-      '<div class="card-top">' +
-        '<div class="ovr-badge"><b>' + ovr + '</b><small>OVR</small></div>' +
-        '<span class="pos-tag pos-' + pos + '">' + pos + '</span>' +
-      '</div>' +
-      '<div class="avatar">' + avatarImg(p, '', 'Foto de ' + p.nombre) + crown + '</div>' +
-      '<h3 class="player-name" title="' + esc(p.nombre) + '">' + esc(p.nombre) + '</h3>' +
-      '<div class="fifa-stats">' +
-        '<span>PAC <b>' + p.pac + '</b></span><span>SHO <b>' + p.sho + '</b></span><span>PAS <b>' + p.pas + '</b></span>' +
-        '<span>DRI <b>' + p.dri + '</b></span><span>DEF <b>' + p.def + '</b></span><span>PHY <b>' + p.phy + '</b></span>' +
-      '</div>' +
-      '<div class="mini-stats">' +
-        '<div><b>' + p.goles + '</b>Goles</div>' +
-        '<div><b>' + p.mvp + '</b>MVP</div>' +
-        '<div><b>' + p.partidos + '</b>PJ</div>' +
-      '</div>' +
-      '<div class="card-actions">' +
-        '<button class="act-edit" type="button" data-action="edit">✏️ Editar</button>' +
-        '<button class="act-del" type="button" data-action="delete" aria-label="Eliminar">🗑️</button>' +
-      '</div>' +
-    '</article>';
+    return state.playerView === 'list' ? playerRowHTML(p, crown) : playerCardHTML(p, crown);
   }).join('');
-  $('#playersEmpty').hidden = list.length > 0 || !$('#loadError').hidden;
+
+  const counts = positionCounts();
+  ['ALL', 'POR', 'DEF', 'MED', 'DEL'].forEach((key) => {
+    const el = $('#count' + key);
+    if (el) el.textContent = counts[key];
+  });
+  const sortSel = $('#playerSort');
+  if (sortSel) sortSel.value = state.playerSort;
+  const total = $('#playerCount');
+  if (total) total.textContent = state.players.length;
+  $$('#posChips .chip').forEach((c) => c.classList.toggle('active', c.dataset.pos === state.posFilter));
+  $$('#viewToggle button').forEach((b) => b.classList.toggle('active', b.dataset.view === state.playerView));
+  const empty = $('#playersEmpty');
+  const loadError = $('#loadError');
+  if (empty) empty.hidden = list.length > 0 || (loadError && !loadError.hidden);
 }
-function renderDash() {
+
+/* ================= INICIO ================= */
+function scorerRowHTML(p, index) {
+  return '<button class="scorer-row" type="button" data-player="' + esc(p.id) + '">' +
+    '<span class="scorer-rank">#' + (index + 1) + '</span>' +
+    avatarImg(p, '', '') +
+    '<span class="scorer-name">' + esc(p.nombre) + '</span>' +
+    '<span class="scorer-stat"><b>' + p.goles + '</b>goles</span>' +
+  '</button>';
+}
+function lastMatchHTML(m) {
+  const [ga, gb] = matchScore(m);
+  const roster = [...(m.teamA || []), ...(m.teamB || [])];
+  const mvpEntry = roster.find((p) => String(p.id) === String(m.mvpId));
+  const mvpName = m.mvpNombre || (mvpEntry ? mvpEntry.nombre : '');
+  return '<div class="last-match">' +
+    '<div class="lm-score">' +
+      '<div class="lm-team"><span class="team-dot"></span><span>Equipo A</span></div>' +
+      '<div class="lm-numbers">' + ga + '<i>:</i>' + gb + '</div>' +
+      '<div class="lm-team right"><span>Equipo B</span><span class="team-dot"></span></div>' +
+    '</div>' +
+    '<div class="lm-meta">' +
+      '<span class="jornada-pill">J' + esc(m.jornada || '?') + '</span>' +
+      '<span>' + esc(fmtDate(m.fecha)) + '</span>' +
+      '<span>' + roster.length + ' jugadores</span>' +
+      (mvpName ? '<span class="mvp-chip">MVP · ' + esc(mvpName) + '</span>' : '') +
+    '</div>' +
+    '<div class="lm-scorers">' +
+      '<div class="lm-scorer-block"><h4>Equipo A</h4><div class="scorers">' + scorersHTML(m, m.teamA) + '</div></div>' +
+      '<div class="lm-scorer-block"><h4>Equipo B</h4><div class="scorers">' + scorersHTML(m, m.teamB) + '</div></div>' +
+    '</div>' +
+    (m.notas ? '<p class="hint small">' + esc(m.notas) + '</p>' : '') +
+    '<div class="lm-foot">' +
+      '<button class="btn btn-outline btn-sm" type="button" data-dash-action="edit" data-id="' + esc(m.id) + '">Editar acta</button>' +
+      '<button class="btn btn-ghost btn-sm" type="button" data-dash-action="share" data-id="' + esc(m.id) + '">Compartir</button>' +
+    '</div>' +
+  '</div>';
+}
+function recordsHTML() {
+  const totals = clubTotals();
+  const pichichi = topScorers(1)[0];
+  let mvpKing = null;
+  state.players.forEach((p) => {
+    if (!mvpKing || Number(p.mvp) > Number(mvpKing.mvp)) mvpKing = p;
+  });
+  if (mvpKing && !Number(mvpKing.mvp)) mvpKing = null;
+  let bestOvr = null;
+  state.players.forEach((p) => {
+    if (!bestOvr || overall(p) > overall(bestOvr)) bestOvr = p;
+  });
+  const biggest = totals.biggest;
+  const cards = [
+    { icon: '⚽', label: 'Pichichi', value: pichichi ? pichichi.nombre : '—', detail: pichichi ? pichichi.goles + ' goles' : 'Sin goles todavía' },
+    { icon: '⭐', label: 'Rey del MVP', value: mvpKing ? mvpKing.nombre : '—', detail: mvpKing ? mvpKing.mvp + ' MVP' : 'Sin MVPs todavía' },
+    { icon: '🔥', label: 'Mayor goleada', value: biggest ? biggest.a + ' – ' + biggest.b : '—', detail: biggest ? 'J' + (biggest.m.jornada || '?') + ' · ' + fmtDate(biggest.m.fecha) : 'Sin actas todavía' },
+    { icon: '🎯', label: 'Noche épica', value: totals.maxGoals ? totals.maxGoals.name : '—', detail: totals.maxGoals ? totals.maxGoals.g + ' goles en un acta' : 'Sin actas con goles' },
+    { icon: '🥇', label: 'Mejor media', value: bestOvr ? bestOvr.nombre : '—', detail: bestOvr ? 'Media ' + overall(bestOvr) : 'Sin plantilla' }
+  ];
+  return cards.slice(0, 4).map((c) => '<div class="record-card">' +
+    '<div class="record-icon">' + c.icon + '</div>' +
+    '<div class="record-label">' + c.label + '</div>' +
+    '<div class="record-value">' + esc(c.value) + '</div>' +
+    '<div class="record-detail">' + esc(c.detail) + '</div>' +
+  '</div>').join('');
+}
+function renderHome() {
+  const totals = clubTotals();
   const setText = (sel, val) => { const el = $(sel); if (el) el.textContent = val; };
-  setText('#dashPlayers', state.players.length);
-  setText('#dashSelected', state.selected.size);
-  setText('#dashMatches', state.matches.length);
+  setText('#dashNextJornada', 'J' + nextJornada());
+  setText('#dashNextDate', 'Sin fecha confirmada');
+  setText('#dashNextSelected', state.selected.size);
+  setText('#dashNextMatches', state.matches.length);
+
+  const stats = $('#dashStats');
+  if (stats) {
+    stats.innerHTML = [
+      { icon: '👥', value: state.players.length, label: 'Veteranos' },
+      { icon: '🗓️', value: state.matches.length, label: 'Actas' },
+      { icon: '⚽', value: totals.goals, label: 'Goles' },
+      { icon: '⭐', value: totals.mvps, label: 'MVPs' }
+    ].map((s) => '<div class="stat-card"><span class="stat-icon">' + s.icon + '</span><div><b>' + s.value + '</b><small>' + s.label + '</small></div></div>').join('');
+  }
+
+  const last = matchesSorted(true)[0];
+  const lastBox = $('#dashLastMatch');
+  if (lastBox) {
+    lastBox.innerHTML = last
+      ? lastMatchHTML(last)
+      : '<div class="lm-empty"><h4>El próximo partido empieza aquí</h4><p>Todavía no hay actas. Elige convocados, genera equipos y guarda el primer resultado.</p><button class="btn btn-primary btn-sm" type="button" onclick="switchTab(\'plantilla\')">Preparar el primer partido</button></div>';
+  }
+
+  const scorers = topScorers(3);
+  const scorersBox = $('#dashTopScorers');
+  if (scorersBox) {
+    scorersBox.innerHTML = scorers.length
+      ? '<div class="scorer-list">' + scorers.map(scorerRowHTML).join('') + '</div>'
+      : '<div class="lm-empty"><h4>Aún no hay pichichi</h4><p>El primer gol de la temporada está a tiro. Que no se te escape.</p></div>';
+  }
+
+  const records = $('#dashRecords');
+  if (records) records.innerHTML = recordsHTML();
+}
+function updateSelectionUI() {
+  const setText = (sel, val) => { const el = $(sel); if (el) el.textContent = val; };
   setText('#selectedCount', state.selected.size);
-  const pool = state.selected.size
-    ? state.players.filter((p) => state.selected.has(p.id))
-    : state.players;
-  setText('#dashAvg', pool.length ? (pool.reduce((a, p) => a + overall(p), 0) / pool.length).toFixed(1) : '–');
+  setText('#dockCount', state.selected.size);
+  const dock = $('#selectionDock');
+  if (dock) dock.hidden = state.selected.size === 0;
   const all = state.players.length > 0 && state.selected.size === state.players.length;
   const btn = $('#btnSelectAll');
   if (btn) btn.textContent = all ? 'Quitar todos' : 'Seleccionar todos';
-  const badge = $('.selected-pill');
-  if (badge) badge.style.opacity = state.selected.size ? '1' : '.6';
+}
+function renderDash() {
+  renderHome();
+  updateSelectionUI();
 }
 function togglePlayerSelection(id) {
   const key = String(id);
@@ -685,12 +946,31 @@ function pruneDraft() {
 }
 
 /* ================= PESTAÑAS ================= */
+const TAB_META = {
+  inicio: { title: 'Inicio', eyebrow: 'Vestuario' },
+  plantilla: { title: 'Plantilla', eyebrow: 'Bolsa de veteranos' },
+  partido: { title: 'Partido', eyebrow: 'Acta y equipos' },
+  historial: { title: 'Historial', eyebrow: 'Actas del club' },
+  ranking: { title: 'Ranking', eyebrow: 'Leyendas del vestuario' }
+};
 function switchTab(tab) {
-  const valid = ['plantilla', 'partido', 'historial', 'ranking'];
-  const target = valid.includes(tab) ? tab : 'plantilla';
+  const valid = Object.keys(TAB_META);
+  const target = valid.includes(tab) ? tab : 'inicio';
   $$('.section').forEach((s) => s.classList.toggle('active', s.id === 'sec-' + target));
-  $$('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === target));
+  $$('.tab-btn').forEach((b) => {
+    const active = b.dataset.tab === target;
+    b.classList.toggle('active', active);
+    if (active) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
+  const meta = TAB_META[target];
+  const title = $('#pageTitle');
+  const eyebrow = $('#pageEyebrow');
+  if (title) title.textContent = meta.title;
+  if (eyebrow) eyebrow.textContent = meta.eyebrow;
   lsSet(LS.tab, target);
+  arcadeOnTabChange(target);
+  if (target === 'inicio') renderDash();
   if (target === 'ranking') renderRanking();
   if (target === 'historial') renderHistory();
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -704,13 +984,17 @@ function setIfIdle(sel, val) {
 }
 function renderTeamRow(p) {
   const id = esc(p.id);
+  const key = String(p.id);
+  const inA = state.draft.A.includes(key);
+  const target = inA ? 'B' : 'A';
+  const targetName = 'Equipo ' + target;
   const goals = Number(state.draft.goals[String(p.id)]) || 0;
   const isMvp = String(state.draft.mvpId) === String(p.id);
   const pos = safePos(p.posicion);
-  return '<div class="team-row">' +
+  return '<div class="team-row" data-id="' + id + '" draggable="true">' +
     avatarImg(p, 'row-avatar', '') +
     '<div class="row-name"><b>' + esc(p.nombre) + '</b>' +
-      '<small><span class="pos-tag pos-' + pos + '">' + pos + '</span> OVR ' + overall(p) + '</small>' +
+      '<small><span class="pos-tag pos-' + pos + '">' + pos + '</span> Media ' + overall(p) + '</small>' +
     '</div>' +
     '<div class="row-actions">' +
       '<div class="stepper">' +
@@ -719,6 +1003,7 @@ function renderTeamRow(p) {
         '<button type="button" data-action="goal" data-dir="1" data-id="' + id + '" aria-label="Añadir gol">+</button>' +
       '</div>' +
       '<button class="mvp-toggle' + (isMvp ? ' active' : '') + '" type="button" data-action="mvp" data-id="' + id + '" title="Elegir MVP" aria-label="Elegir MVP">⭐</button>' +
+      '<button class="move-toggle" type="button" data-action="move" data-id="' + id + '" data-to="' + target + '" title="Mover al ' + targetName + '" aria-label="Mover a ' + esc(p.nombre) + ' al ' + targetName + '">⇄</button>' +
     '</div>' +
   '</div>';
 }
@@ -754,8 +1039,8 @@ function renderMatch() {
   setText('#scoreB', gb);
   setText('#goalsA', ga);
   setText('#goalsB', gb);
-  setText('#sumA', sa);
-  setText('#sumB', sb);
+  setText('#sumA', teams.A.length ? avgA.toFixed(1) : '–');
+  setText('#sumB', teams.B.length ? avgB.toFixed(1) : '–');
   setText('#avgA', 'Media ' + (teams.A.length ? avgA.toFixed(1) : '–'));
   setText('#avgB', 'Media ' + (teams.B.length ? avgB.toFixed(1) : '–'));
 
@@ -763,7 +1048,7 @@ function renderMatch() {
   const fill = $('#balanceFill');
   if (fill) fill.style.width = Math.round((sa / total) * 100) + '%';
   const diff = Math.abs(avgA - avgB);
-  const balanceText = diff < 0.4 ? 'Equilibrio perfecto' : 'Diferencia de ' + diff.toFixed(1) + ' OVR';
+  const balanceText = diff < 0.4 ? 'Equilibrio perfecto' : 'Diferencia de ' + diff.toFixed(1) + ' de media';
   setText('#balanceText', teams.A.length && teams.B.length ? balanceText : 'Faltan jugadores en un equipo');
 
   const listA = $('#listTeamA');
@@ -790,6 +1075,22 @@ function onMatchClick(e) {
   if (!btn) return;
   if (btn.dataset.action === 'goal') changeGoal(btn.dataset.id, Number(btn.dataset.dir));
   else if (btn.dataset.action === 'mvp') toggleMvp(btn.dataset.id);
+  else if (btn.dataset.action === 'move') movePlayerTo(btn.dataset.id, btn.dataset.to);
+}
+function movePlayerTo(id, team) {
+  const key = String(id);
+  const dest = team === 'A' ? 'A' : team === 'B' ? 'B' : null;
+  if (!dest) return;
+  const from = state.draft.A.includes(key) ? 'A' : state.draft.B.includes(key) ? 'B' : null;
+  if (!from || from === dest) return;
+  state.draft.A = state.draft.A.filter((x) => String(x) !== key);
+  state.draft.B = state.draft.B.filter((x) => String(x) !== key);
+  state.draft[dest].push(key);
+  saveDraft();
+  renderMatch();
+  renderDash();
+  const p = playerById(key);
+  toast((p ? p.nombre : 'Jugador') + ' pasa al Equipo ' + dest, 'success', 2200);
 }
 
 /* ================= GUARDAR ACTA ================= */
@@ -886,6 +1187,7 @@ async function saveNewMatch() {
       toast('Acta guardada, pero ' + failed.length + ' jugador(es) no se sincronizaron. Reintenta desde el historial.', 'error', 6500);
     } else {
       toast('¡Acta guardada! J' + jornada + ' · ' + ga + '–' + gb, 'success');
+      celebrate();
     }
   } catch (err) {
     console.error(err);
@@ -970,12 +1272,40 @@ function renderHistory() {
       statCard(state.matches.length, 'Actas'),
       statCard(totalGoals, 'Goles'),
       statCard(mvps, 'MVPs'),
-      statCard(state.matches.length ? (totalGoals / state.matches.length).toFixed(1) : '–', 'Goles / acta')
+      statCard(state.matches.length ? (totalGoals / state.matches.length).toFixed(1) : '–', 'Goles por acta')
     ].join('');
   }
+
+  const q = state.historyQuery.trim().toLowerCase();
+  const filtered = sorted.filter((m) => {
+    const roster = [...(m.teamA || []), ...(m.teamB || [])];
+    const haystack = [
+      'j' + (m.jornada || ''),
+      String(m.jornada || ''),
+      m.fecha || '',
+      fmtDate(m.fecha),
+      m.notas || '',
+      m.mvpNombre || '',
+      ...roster.map((p) => p.nombre || '')
+    ].join(' ').toLowerCase();
+    if (q && !haystack.includes(q)) return false;
+    if (state.historyFilter === 'mvp' && !m.mvpId) return false;
+    if (state.historyFilter === 'notes' && !String(m.notas || '').trim()) return false;
+    if (state.historyFilter === 'pending' && !(Array.isArray(m.unsynced) && m.unsynced.length)) return false;
+    return true;
+  });
+
   const empty = $('#historyEmpty');
   if (empty) empty.hidden = sorted.length > 0;
-  list.innerHTML = sorted.map(matchCardHTML).join('');
+  const noResults = $('#historyNoResults');
+  if (noResults) noResults.hidden = !(sorted.length > 0 && filtered.length === 0);
+  const count = $('#historyCount');
+  if (count) count.textContent = sorted.length
+    ? filtered.length + ' de ' + sorted.length + ' acta' + (sorted.length === 1 ? '' : 's')
+    : '';
+  list.innerHTML = filtered.map(matchCardHTML).join('');
+  $$('#historyFilters .chip').forEach((c) => c.classList.toggle('active', c.dataset.historyFilter === state.historyFilter));
+
   const hint = $('#historyStorageHint');
   if (hint) {
     if (store.matchesApi) {
@@ -1199,7 +1529,7 @@ function editRowHTML(p) {
   const current = playerById(p.id);
   return '<div class="edit-row">' +
     '<div class="edit-name">' + esc(p.nombre) +
-      '<small>' + (current ? safePos(current.posicion) + ' · OVR ' + overall(current) : 'Fuera de plantilla') + '</small>' +
+      '<small>' + (current ? safePos(current.posicion) + ' · Media ' + overall(current) : 'Fuera de plantilla') + '</small>' +
     '</div>' +
     '<div class="stepper">' +
       '<button type="button" data-action="egoal" data-dir="-1" data-id="' + id + '" aria-label="Quitar gol">−</button>' +
@@ -1355,6 +1685,8 @@ function sortValue(p, key) {
     case 'goles': return Number(p.goles) || 0;
     case 'mvp': return Number(p.mvp) || 0;
     case 'partidos': return Number(p.partidos) || 0;
+    case 'victorias': return playerRecord(p.id).v;
+    case 'winrate': return playerRecord(p.id).winrate;
     case 'ratio': return Number(p.partidos) ? (Number(p.goles) || 0) / Number(p.partidos) : 0;
     default: return 0;
   }
@@ -1370,11 +1702,12 @@ function renderRanking() {
   podium.innerHTML = byGoals.length
     ? byGoals.map((p, i) => {
       const medals = ['🥇', '🥈', '🥉'];
-      return '<button class="podium-card p' + (i + 1) + '" type="button" data-player="' + esc(p.id) + '">' +
+      const rec = playerRecord(p.id);
+      return '<button class="podium-card p' + (i + 1) + '" type="button" data-player="' + esc(p.id) + '" data-place="' + (i + 1) + '">' +
         '<span class="medal">' + medals[i] + '</span>' +
         avatarImg(p, 'podium-avatar', '') +
         '<span class="podium-name">' + esc(p.nombre) + '</span>' +
-        '<span class="podium-goals"><b>' + p.goles + '</b> goles · ' + p.mvp + ' MVP</span>' +
+        '<span class="podium-goals"><b>' + p.goles + '</b> goles · ' + rec.v + ' V</span>' +
       '</button>';
     }).join('')
     : '<div class="stat-card" style="grid-column:1/-1"><b>–</b><small>Sin datos todavía</small></div>';
@@ -1391,7 +1724,7 @@ function renderRanking() {
       statCard(totalGoals, 'Goles totales'),
       statCard(totalMvp, 'MVPs'),
       statCard(state.matches.length, 'Actas'),
-      statCard(avgOvr, 'Media OVR')
+      statCard(avgOvr, 'Media plantilla')
     ].join('');
   }
 
@@ -1410,19 +1743,34 @@ function renderRanking() {
     tbody.innerHTML = list.map((p, index) => {
       const ovr = overall(p);
       const pos = safePos(p.posicion);
-      const ratio = Number(p.partidos) ? (Number(p.goles) / Number(p.partidos)).toFixed(2) : '–';
+      const rec = playerRecord(p.id);
       return '<tr>' +
         '<td><span class="rank-num' + (index < 3 ? ' top' : '') + '">#' + (index + 1) + '</span></td>' +
         '<td><div class="stats-player-cell">' + avatarImg(p, '', '') + '<span>' + esc(p.nombre) + '</span></div></td>' +
-        '<td class="hide-sm"><span class="pos-tag pos-' + pos + '">' + pos + '</span></td>' +
+        '<td class="hide-md"><span class="pos-tag pos-' + pos + '">' + pos + '</span></td>' +
         '<td><b>' + ovr + '</b></td>' +
-        '<td><b style="color:var(--brand)">' + p.goles + '</b></td>' +
+        '<td><b style="color:var(--accent-text)">' + p.goles + '</b></td>' +
         '<td>' + p.mvp + '</td>' +
-        '<td class="hide-sm">' + p.partidos + '</td>' +
-        '<td class="hide-sm">' + ratio + '</td>' +
-        '<td class="hide-sm">' + formaHTML(p.id) + '</td>' +
+        '<td class="hide-md">' + p.partidos + '</td>' +
+        '<td class="hide-lg">' + rec.v + '</td>' +
+        '<td class="hide-lg">' + (rec.pj ? Math.round(rec.winrate) + '%' : '–') + '</td>' +
+        '<td class="hide-md">' + formaHTML(p.id) + '</td>' +
         '<td><button class="table-action" type="button" data-action="edit-player" data-id="' + esc(p.id) + '">Ficha</button></td>' +
       '</tr>';
+    }).join('');
+  }
+  const cards = $('#rankingCards');
+  if (cards) {
+    cards.innerHTML = list.map((p, index) => {
+      const ovr = overall(p);
+      const pos = safePos(p.posicion);
+      const rec = playerRecord(p.id);
+      return '<article class="rank-card" data-player="' + esc(p.id) + '">' +
+        '<span class="rank-pos' + (index < 3 ? ' top' : '') + '">#' + (index + 1) + '</span>' +
+        avatarImg(p, '', '') +
+        '<div class="rc-main"><b>' + esc(p.nombre) + '</b><small><span class="pos-tag pos-' + pos + '">' + pos + '</span> Media ' + ovr + ' · ' + (rec.pj ? Math.round(rec.winrate) + '% victorias' : 'sin actas') + '</small>' + (rec.pj ? formaHTML(p.id) : '') + '</div>' +
+        '<div class="rc-metrics"><span><b>' + p.goles + '</b>Goles</span><span><b>' + p.mvp + '</b>MVP</span></div>' +
+      '</article>';
     }).join('');
   }
   $$('#rankTable thead th[data-sort]').forEach((th) => {
@@ -1436,6 +1784,55 @@ function renderRanking() {
 }
 
 /* ================= FICHA DE JUGADOR ================= */
+const RADAR_KEYS = [
+  ['RIT', 'pac'], ['TIR', 'sho'], ['PAS', 'pas'], ['REG', 'dri'], ['DEF', 'def'], ['FÍS', 'phy']
+];
+function radarSVG(values) {
+  const cx = 110, cy = 112, R = 74;
+  const angle = (i) => -Math.PI / 2 + i * Math.PI / 3;
+  const point = (i, r) => [cx + Math.cos(angle(i)) * r, cy + Math.sin(angle(i)) * r];
+  const poly = (r) => RADAR_KEYS.map((_, i) => point(i, r).map((n) => n.toFixed(1)).join(',')).join(' ');
+  const rings = [0.25, 0.5, 0.75, 1].map((f) =>
+    '<polygon class="radar-ring" points="' + poly(R * f) + '"/>').join('');
+  const axes = RADAR_KEYS.map((_, i) => {
+    const p = point(i, R);
+    return '<line class="radar-axis" x1="' + cx + '" y1="' + cy + '" x2="' + p[0].toFixed(1) + '" y2="' + p[1].toFixed(1) + '"/>';
+  }).join('');
+  const valuesPoly = RADAR_KEYS.map((k, i) => {
+    const value = Math.max(1, Math.min(99, Number(values[k[1]]) || 1));
+    const p = point(i, R * (value / 99));
+    return p.map((n) => n.toFixed(1)).join(',');
+  }).join(' ');
+  const dots = RADAR_KEYS.map((k, i) => {
+    const value = Math.max(1, Math.min(99, Number(values[k[1]]) || 1));
+    const p = point(i, R * (value / 99));
+    return '<circle class="radar-dot" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="2.4"/>';
+  }).join('');
+  const labels = RADAR_KEYS.map((k, i) => {
+    const p = point(i, R + 19);
+    let anchor = 'middle';
+    if (p[0] > cx + 6) anchor = 'start';
+    else if (p[0] < cx - 6) anchor = 'end';
+    return '<text class="radar-label" x="' + p[0].toFixed(1) + '" y="' + (p[1] + 3).toFixed(1) + '" text-anchor="' + anchor + '">' + k[0] + '</text>';
+  }).join('');
+  return '<svg viewBox="0 0 220 224" role="img" aria-label="Radar de atributos">' +
+    rings + axes +
+    '<polygon class="radar-shape" points="' + valuesPoly + '"/>' +
+    dots + labels +
+  '</svg>';
+}
+function radarFromInputs() {
+  const box = $('#playerRadar');
+  if (!box) return;
+  box.innerHTML = radarSVG({
+    pac: attrValue('attrPac'),
+    sho: attrValue('attrSho'),
+    pas: attrValue('attrPas'),
+    dri: attrValue('attrDri'),
+    def: attrValue('attrDef'),
+    phy: attrValue('attrPhy')
+  });
+}
 function attrValue(id) {
   const el = document.getElementById(id);
   const n = Number(el.value);
@@ -1446,6 +1843,7 @@ function updateLiveOvr() {
   const total = ids.reduce((acc, id) => acc + attrValue(id), 0);
   const el = $('#ovrLive');
   if (el) el.textContent = Math.round(total / ids.length);
+  radarFromInputs();
 }
 function setAttrs(values) {
   const map = { attrPac: 'pac', attrSho: 'sho', attrPas: 'pas', attrDri: 'dri', attrDef: 'def', attrPhy: 'phy' };
@@ -1502,6 +1900,7 @@ function renderProfile(player) {
     return;
   }
   block.hidden = false;
+  const rec = playerRecord(player.id);
   const recent = recentMatchesFor(player.id, 5);
   const rows = recent.map((m) => {
     const [ga, gb] = matchScore(m);
@@ -1513,13 +1912,19 @@ function renderProfile(player) {
       '<b>Equipo ' + (inA ? 'A' : 'B') + ' · ' + esc(score) + '</b>' +
       '<em>' + (goals ? '⚽' + goals : '') + (isMvp ? ' ⭐' : '') + '</em></div>';
   }).join('');
-  block.innerHTML = '<h4>Trayectoria</h4>' +
+  block.innerHTML = '<h4>Rendimiento</h4>' +
     '<div class="profile-stats">' +
-      '<div class="profile-stat"><b>' + player.partidos + '</b><small>PJ</small></div>' +
+      '<div class="profile-stat"><b>' + rec.pj + '</b><small>Actas</small></div>' +
       '<div class="profile-stat"><b>' + player.goles + '</b><small>Goles</small></div>' +
       '<div class="profile-stat"><b>' + player.mvp + '</b><small>MVP</small></div>' +
-      '<div class="profile-stat"><b>' + (Number(player.partidos) ? (Number(player.goles) / Number(player.partidos)).toFixed(2) : '–') + '</b><small>G/P</small></div>' +
+      '<div class="profile-stat"><b>' + (rec.pj ? Math.round(rec.winrate) + '%' : '–') + '</b><small>Victorias</small></div>' +
+      '<div class="profile-stat"><b>' + (Number(player.partidos) ? (Number(player.goles) / Number(player.partidos)).toFixed(2) : '–') + '</b><small>Goles/PJ</small></div>' +
     '</div>' +
+    '<p class="hint small">' + (rec.pj
+      ? rec.v + ' victorias · ' + rec.e + ' empates · ' + rec.d + ' derrotas en actas guardadas.'
+      : 'Sus totales vienen de la hoja; aún no hay actas guardadas para calcular victorias.') + '</p>' +
+    '<div class="profile-form">' + formaHTML(player.id) + '</div>' +
+    '<h4 style="margin-top:14px">Trayectoria reciente</h4>' +
     '<div class="profile-history">' +
       (rows || '<p class="hint small">' + (Number(player.partidos) > 0
         ? 'Sus partidos anteriores no tienen acta guardada. Los nuevos aparecerán aquí.'
@@ -1530,7 +1935,7 @@ function openPlayerModal(id) {
   const player = id ? playerById(id) : null;
   state.editingPlayerId = player ? String(player.id) : null;
   state.photo = player ? (player.foto || '') : '';
-  $('#playerModalTitle').textContent = player ? '✏️ Ficha de ' + player.nombre : '➕ Nuevo fichaje';
+  $('#playerModalTitle').textContent = player ? player.nombre : 'Nuevo fichaje';
   $('#playerModalSubtitle').textContent = player
     ? 'Edita sus datos, atributos y consulta su trayectoria.'
     : 'Añade un veterano a la plantilla. Los atributos se pueden ajustar solos según la posición.';
@@ -1538,6 +1943,8 @@ function openPlayerModal(id) {
   $('#playerPos').value = player ? safePos(player.posicion) : 'MED';
   setAttrs(player || POS_PRESETS.MED);
   $('#playerPhoto').value = '';
+  const deleteBtn = $('#btnDeletePlayer');
+  if (deleteBtn) deleteBtn.hidden = !player;
   const statsEditor = $('#statsEditor');
   if (statsEditor) {
     statsEditor.hidden = !player;
@@ -1643,6 +2050,7 @@ async function deletePlayer(id) {
     persistSelection();
     saveDraft();
     renderAll();
+    closeModal('playerModal');
     toast('Jugador eliminado', 'success');
   } catch (err) {
     console.error(err);
@@ -1713,16 +2121,691 @@ function exportBackup() {
     players: state.players,
     matches: state.matches
   };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'jogo-bonito-backup-' + todayISO() + '.json';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 2500);
+  downloadFile(JSON.stringify(payload, null, 2), 'jogo-bonito-backup-' + todayISO() + '.json', 'application/json');
   toast('Copia de seguridad descargada', 'success');
+}
+function exportStatsCSV() {
+  if (!state.players.length) {
+    toast('No hay jugadores para exportar', 'error');
+    return;
+  }
+  const header = ['Nombre', 'Posición', 'Media', 'Ritmo', 'Tiro', 'Pase', 'Regate', 'Defensa', 'Físico', 'Goles', 'MVPs', 'Partidos', 'Victorias', 'Empates', 'Derrotas', '% Victorias', 'Goles por partido'];
+  const rows = state.players
+    .slice()
+    .sort((a, b) => Number(b.goles) - Number(a.goles) || overall(b) - overall(a))
+    .map((p) => {
+      const rec = playerRecord(p.id);
+      return [
+        p.nombre, safePos(p.posicion), overall(p), p.pac, p.sho, p.pas, p.dri, p.def, p.phy,
+        p.goles, p.mvp, p.partidos, rec.v, rec.e, rec.d,
+        rec.pj ? Math.round(rec.winrate) + '%' : '–',
+        Number(p.partidos) ? (Number(p.goles) / Number(p.partidos)).toFixed(2) : '–'
+      ];
+    });
+  const content = '\uFEFF' + [header].concat(rows).map((row) => row.map(csvCell).join(';')).join('\r\n');
+  downloadFile(content, 'jogo-bonito-estadisticas-' + todayISO() + '.csv', 'text/csv;charset=utf-8');
+  toast('Estadísticas exportadas en CSV', 'success');
+}
+function shareRanking() {
+  if (!state.players.length) {
+    toast('Todavía no hay jugadores para compartir', 'error');
+    return;
+  }
+  const list = [...state.players].sort((a, b) =>
+    Number(b.goles) - Number(a.goles) || Number(b.mvp) - Number(a.mvp) || overall(b) - overall(a)
+  ).slice(0, 10);
+  let text = '🏆 *RANKING · JOGO BONITO WALKING F.C.* 🏆\n\n';
+  list.forEach((p, i) => {
+    const rec = playerRecord(p.id);
+    text += (i + 1) + '. *' + p.nombre + '* — ' + p.goles + ' goles · ' + p.mvp + ' MVP · ' +
+      (rec.pj ? Math.round(rec.winrate) + '% victorias' : p.partidos + ' PJ') + '\n';
+  });
+  text += '\n⚽ ' + state.matches.length + ' actas · ' + clubTotals().goals + ' goles';
+  copyText(text, 'Ranking copiado para WhatsApp');
+}
+
+/* ================= COMPARAR JUGADORES ================= */
+function compareOptionsHTML() {
+  return [...state.players]
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+    .map((p) => '<option value="' + esc(p.id) + '">' + esc(p.nombre) + ' · ' + safePos(p.posicion) + '</option>')
+    .join('');
+}
+function openCompare() {
+  if (state.players.length < 2) {
+    toast('Necesitas al menos dos jugadores para comparar', 'error');
+    return;
+  }
+  const opts = compareOptionsHTML();
+  $('#compareA').innerHTML = opts;
+  $('#compareB').innerHTML = opts;
+  const byLevel = [...state.players].sort((a, b) => overall(b) - overall(a));
+  $('#compareA').value = byLevel[0].id;
+  $('#compareB').value = byLevel[1].id;
+  renderCompare();
+  openModal('compareModal');
+}
+function compareRow(label, a, b, max, suffix) {
+  const av = Number(a) || 0;
+  const bv = Number(b) || 0;
+  const top = Math.max(Number(max) || 1, av, bv, 1);
+  const aw = Math.max(2, Math.min(100, (av / top) * 100));
+  const bw = Math.max(2, Math.min(100, (bv / top) * 100));
+  const winA = av > bv ? ' win' : '';
+  const winB = bv > av ? ' win' : '';
+  return '<div class="cmp-row">' +
+    '<span class="cmp-value' + winA + '">' + av + (suffix || '') + '</span>' +
+    '<div class="cmp-mid">' +
+      '<span class="cmp-label">' + esc(label) + '</span>' +
+      '<div class="cmp-bars">' +
+        '<span class="cmp-bar a" style="width:' + aw.toFixed(1) + '%"></span>' +
+        '<span class="cmp-bar b" style="width:' + bw.toFixed(1) + '%"></span>' +
+      '</div>' +
+    '</div>' +
+    '<span class="cmp-value' + winB + '">' + bv + (suffix || '') + '</span>' +
+  '</div>';
+}
+function renderCompare() {
+  const box = $('#compareBody');
+  if (!box) return;
+  const a = playerById($('#compareA').value);
+  const b = playerById($('#compareB').value);
+  if (!a || !b) { box.innerHTML = ''; return; }
+  const ra = playerRecord(a.id);
+  const rb = playerRecord(b.id);
+  const rows = [
+    ['Media', overall(a), overall(b), 99, ''],
+    ['Ritmo', a.pac, b.pac, 99, ''],
+    ['Tiro', a.sho, b.sho, 99, ''],
+    ['Pase', a.pas, b.pas, 99, ''],
+    ['Regate', a.dri, b.dri, 99, ''],
+    ['Defensa', a.def, b.def, 99, ''],
+    ['Físico', a.phy, b.phy, 99, ''],
+    ['Goles', a.goles, b.goles, Math.max(Number(a.goles) || 0, Number(b.goles) || 0), ''],
+    ['MVP', a.mvp, b.mvp, Math.max(Number(a.mvp) || 0, Number(b.mvp) || 0), ''],
+    ['Partidos', a.partidos, b.partidos, Math.max(Number(a.partidos) || 0, Number(b.partidos) || 0), ''],
+    ['Victorias', ra.v, rb.v, Math.max(ra.pj, rb.pj, 1), ''],
+    ['% Victorias', Math.round(ra.winrate), Math.round(rb.winrate), 100, '%']
+  ];
+  let winsA = 0;
+  let winsB = 0;
+  rows.forEach((r) => {
+    if (Number(r[1]) > Number(r[2])) winsA++;
+    else if (Number(r[2]) > Number(r[1])) winsB++;
+  });
+  const verdict = winsA === winsB
+    ? 'Duelo igualadísimo: ' + winsA + '–' + winsB + ' en el marcador particular.'
+    : (winsA > winsB ? a.nombre : b.nombre) + ' se lleva el duelo ' + Math.max(winsA, winsB) + '–' + Math.min(winsA, winsB) + '.';
+  box.innerHTML =
+    '<div class="cmp-head">' +
+      '<div class="cmp-person">' + avatarImg(a, 'cmp-avatar', '') +
+        '<div class="cmp-person-copy"><b>' + esc(a.nombre) + '</b><small>' + safePos(a.posicion) + ' · Media ' + overall(a) + '</small></div></div>' +
+      '<span class="cmp-badge">VS</span>' +
+      '<div class="cmp-person right">' + avatarImg(b, 'cmp-avatar', '') +
+        '<div class="cmp-person-copy"><b>' + esc(b.nombre) + '</b><small>' + safePos(b.posicion) + ' · Media ' + overall(b) + '</small></div></div>' +
+    '</div>' +
+    '<p class="cmp-verdict">' + esc(verdict) + '</p>' +
+    '<div class="cmp-rows">' + rows.map((r) => compareRow(r[0], r[1], r[2], r[3], r[4])).join('') + '</div>' +
+    '<p class="cmp-legend"><span class="dot a"></span> ' + esc(a.nombre) +
+      ' <span class="dot b"></span> ' + esc(b.nombre) + '</p>';
+}
+
+/* ================= PACHANGA ARCADE ================= */
+const ARCADE_W = 420;
+const ARCADE_H = 280;
+const ARCADE_LS = 'jb_arcade_best_v3';
+const ARCADE_LABELS = [
+  'VAR', '90+', 'CB', '🍺', 'AIRE',
+  '🦵', '🥱', 'DEF', '🧊', '2-0',
+  'CHANCLA', 'SIESTA', 'RESACA', 'KEBAB', '⚽'
+];
+const arcade = {
+  canvas: null,
+  ctx: null,
+  started: false,
+  running: false,
+  paused: false,
+  over: false,
+  raf: 0,
+  last: 0,
+  paddle: { x: 165, y: 250, w: 90, h: 9, targetX: 210 },
+  ball: { x: 210, y: 239, vx: 0, vy: 0, r: 7.5, stuck: true },
+  bricks: [],
+  powerups: [],
+  floaters: [],
+  lives: 3,
+  score: 0,
+  level: 1,
+  best: 0,
+  serveAt: 0,
+  boostUntil: 0,
+  slowUntil: 0,
+  flash: null,
+  keys: { left: false, right: false },
+  pointer: false,
+  awaitServe: false
+};
+function arcadeBasePaddle() { return 90; }
+function arcadeSpeed() { return 195 + (arcade.level - 1) * 20; }
+function arcadeRoundRect(ctx, x, y, w, h, r) {
+  const rad = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rad);
+  ctx.arcTo(x + w, y + h, x, y + h, rad);
+  ctx.arcTo(x, y + h, x, y, rad);
+  ctx.arcTo(x, y, x + w, y, rad);
+  ctx.closePath();
+}
+function arcadeBuildBricks() {
+  arcade.bricks = [];
+  const cols = 5;
+  const rows = 3;
+  const side = 14;
+  const gap = 5;
+  const top = 30;
+  const bh = 20;
+  const bw = (ARCADE_W - side * 2 - gap * (cols - 1)) / cols;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const index = (r * cols + c + (arcade.level - 1) * 4) % ARCADE_LABELS.length;
+      arcade.bricks.push({
+        x: side + c * (bw + gap),
+        y: top + r * (bh + gap),
+        w: bw,
+        h: bh,
+        row: r,
+        label: ARCADE_LABELS[index],
+        alive: true
+      });
+    }
+  }
+}
+function arcadeServe(delay, waitTap) {
+  const b = arcade.ball;
+  b.stuck = true;
+  b.vx = 0;
+  b.vy = 0;
+  b.x = arcade.paddle.x + arcade.paddle.w / 2;
+  b.y = arcade.paddle.y - b.r - 2;
+  arcade.awaitServe = !!waitTap;
+  arcade.serveAt = performance.now() + (delay == null ? 800 : delay);
+}
+function arcadeLaunch() {
+  const b = arcade.ball;
+  arcade.awaitServe = false;
+  arcade.flash = null;
+  const speed = arcadeSpeed();
+  const dir = Math.random() < 0.5 ? -1 : 1;
+  b.vx = dir * speed * 0.52;
+  b.vy = -speed * 0.85;
+  b.stuck = false;
+}
+function arcadeFloater(x, y, text, color) {
+  arcade.floaters.push({ x: x, y: y, text: text, color: color || '#d9ff57', life: 1.1 });
+}
+function arcadeFlash(text) {
+  arcade.flash = { text: text, until: performance.now() + 1800 };
+}
+function arcadeUpdateHud() {
+  const set = (sel, val) => { const el = $(sel); if (el) el.textContent = val; };
+  set('#arcadeScore', arcade.score);
+  set('#arcadeLives', arcade.lives);
+  set('#arcadeLevel', arcade.level);
+  set('#arcadeBest', arcade.best);
+  const pauseBtn = $('#arcadePause');
+  if (pauseBtn) pauseBtn.textContent = arcade.running ? 'Pausa' : arcade.paused ? 'Seguir' : 'Pausa';
+}
+function arcadeOverlay(title, text, button) {
+  const box = $('#arcadeOverlay');
+  if (!box) return;
+  $('#arcadeOverlayTitle').textContent = title;
+  $('#arcadeOverlayText').textContent = text;
+  $('#arcadeStart').textContent = button;
+  box.classList.remove('is-hidden');
+}
+function arcadeHideOverlay() {
+  const box = $('#arcadeOverlay');
+  if (box) box.classList.add('is-hidden');
+}
+function arcadeResetPaddleWidth() {
+  const p = arcade.paddle;
+  const center = p.x + p.w / 2;
+  p.w = arcadeBasePaddle();
+  p.x = Math.max(0, Math.min(ARCADE_W - p.w, center - p.w / 2));
+  p.targetX = p.x + p.w / 2;
+}
+function arcadeNewGame() {
+  arcade.started = true;
+  arcade.over = false;
+  arcade.paused = false;
+  arcade.score = 0;
+  arcade.lives = 3;
+  arcade.level = 1;
+  arcade.powerups = [];
+  arcade.floaters = [];
+  arcade.flash = null;
+  arcade.boostUntil = 0;
+  arcade.slowUntil = 0;
+  arcadeResetPaddleWidth();
+  arcade.paddle.x = (ARCADE_W - arcade.paddle.w) / 2;
+  arcade.paddle.targetX = ARCADE_W / 2;
+  arcadeBuildBricks();
+  arcadeServe(0, true);
+  arcadeFlash('Toca el campo para sacar');
+  arcade.running = true;
+  arcade.last = 0;
+  arcadeHideOverlay();
+  arcadeUpdateHud();
+  if (arcade.canvas) arcade.canvas.focus({ preventScroll: true });
+  cancelAnimationFrame(arcade.raf);
+  arcade.raf = requestAnimationFrame(arcadeLoop);
+}
+function arcadePause(show) {
+  if (!arcade.running) return;
+  arcade.running = false;
+  arcade.paused = true;
+  cancelAnimationFrame(arcade.raf);
+  arcade.last = 0;
+  arcadeUpdateHud();
+  if (show !== false) {
+    arcadeOverlay('En el banquillo', 'La pachanga espera. Las rodillas agradecen el descanso. Cuando quieras, seguimos.', 'Seguir');
+  }
+}
+function arcadeResume() {
+  if (arcade.running) return;
+  if (!arcade.started || arcade.over) { arcadeNewGame(); return; }
+  arcade.paused = false;
+  arcade.running = true;
+  arcade.last = 0;
+  arcadeHideOverlay();
+  arcadeUpdateHud();
+  if (arcade.canvas) arcade.canvas.focus({ preventScroll: true });
+  arcade.raf = requestAnimationFrame(arcadeLoop);
+}
+function arcadeGameOver() {
+  arcade.running = false;
+  arcade.over = true;
+  arcade.paused = false;
+  cancelAnimationFrame(arcade.raf);
+  if (arcade.score > arcade.best) {
+    arcade.best = arcade.score;
+    lsSet(ARCADE_LS, String(arcade.best));
+  }
+  arcadeUpdateHud();
+  const text = arcade.score > 0
+    ? 'Has hecho ' + arcade.score + ' puntos. Récord: ' + arcade.best + '. Mañana dirás que fue el viento.'
+    : 'Cero puntos. Ni el viento te salva. Otra pachanga y a por el récord.';
+  arcadeOverlay('Fin de la pachanga', text, 'Otra pachanga');
+}
+function arcadeLoseLife() {
+  arcade.lives -= 1;
+  if (arcade.lives <= 0) {
+    arcadeUpdateHud();
+    arcadeGameOver();
+    return;
+  }
+  arcadeResetPaddleWidth();
+  arcadeFlash('Toca para sacar');
+  arcadeServe(0, true);
+  arcadeUpdateHud();
+}
+function arcadeApplyPower(type, now) {
+  if (type === 'beer') {
+    const p = arcade.paddle;
+    const center = p.x + p.w / 2;
+    p.w = 116;
+    p.x = Math.max(0, Math.min(ARCADE_W - p.w, center - p.w / 2));
+    p.targetX = p.x + p.w / 2;
+    arcade.boostUntil = now + 9000;
+    arcadeFloater(p.x + p.w / 2, p.y - 12, 'Cerveza: defensa más ancha', '#ffd25e');
+  } else if (type === 'ice') {
+    arcade.slowUntil = now + 6000;
+    arcadeFloater(arcade.paddle.x + arcade.paddle.w / 2, arcade.paddle.y - 12, 'Hielo: rodillas frescas', '#72d5ff');
+  } else if (type === 'heart') {
+    arcade.lives = Math.min(5, arcade.lives + 1);
+    arcadeFloater(arcade.paddle.x + arcade.paddle.w / 2, arcade.paddle.y - 12, 'Vida extra: el fisio aprueba', '#3ddc84');
+  }
+  arcadeUpdateHud();
+}
+function arcadeUpdate(dt, now) {
+  const W = ARCADE_W;
+  const H = ARCADE_H;
+  const p = arcade.paddle;
+  const b = arcade.ball;
+
+  if (arcade.keys.left) p.targetX -= 380 * dt;
+  if (arcade.keys.right) p.targetX += 380 * dt;
+  p.targetX = Math.max(p.w / 2, Math.min(W - p.w / 2, p.targetX));
+  p.x += (p.targetX - (p.x + p.w / 2)) * Math.min(1, dt * 16);
+  p.x = Math.max(0, Math.min(W - p.w, p.x));
+  if (now > arcade.boostUntil && p.w !== arcadeBasePaddle()) arcadeResetPaddleWidth();
+
+  if (b.stuck) {
+    b.x = p.x + p.w / 2;
+    b.y = p.y - b.r - 2;
+    if (!arcade.awaitServe && now >= arcade.serveAt) arcadeLaunch();
+  } else {
+    const slow = now < arcade.slowUntil ? 0.72 : 1;
+    b.x += b.vx * dt * slow;
+    b.y += b.vy * dt * slow;
+    if (b.x - b.r < 0) { b.x = b.r; b.vx = Math.abs(b.vx); }
+    if (b.x + b.r > W) { b.x = W - b.r; b.vx = -Math.abs(b.vx); }
+    if (b.y - b.r < 0) { b.y = b.r; b.vy = Math.abs(b.vy); }
+
+    if (b.vy > 0 && b.y + b.r >= p.y && b.y - b.r <= p.y + p.h && b.x >= p.x - b.r && b.x <= p.x + p.w + b.r) {
+      const rel = Math.max(-1, Math.min(1, (b.x - (p.x + p.w / 2)) / (p.w / 2)));
+      const speed = arcadeSpeed();
+      const angle = rel * 0.95;
+      b.vx = Math.sin(angle) * speed;
+      b.vy = -Math.cos(angle) * speed;
+      b.y = p.y - b.r - 0.5;
+      if (Math.random() < 0.16) arcadeFloater(b.x, b.y - 10, '¡Despeje!', '#d9ff57');
+    }
+
+    for (const brick of arcade.bricks) {
+      if (!brick.alive) continue;
+      if (b.x + b.r > brick.x && b.x - b.r < brick.x + brick.w && b.y + b.r > brick.y && b.y - b.r < brick.y + brick.h) {
+        brick.alive = false;
+        const overlapX = Math.min(b.x + b.r - brick.x, brick.x + brick.w - (b.x - b.r));
+        const overlapY = Math.min(b.y + b.r - brick.y, brick.y + brick.h - (b.y - b.r));
+        if (overlapX < overlapY) b.vx *= -1;
+        else b.vy *= -1;
+        arcade.score += 10 * arcade.level;
+        if (Math.random() < 0.15) {
+          const roll = Math.random();
+          const type = roll < 0.5 ? 'beer' : roll < 0.88 ? 'ice' : 'heart';
+          arcade.powerups.push({ x: brick.x + brick.w / 2, y: brick.y + brick.h / 2, type: type, vy: 82 });
+        }
+        if (Math.random() < 0.3) arcadeFloater(brick.x + brick.w / 2, brick.y, '¡Fuera!', '#ff6b6b');
+        arcadeUpdateHud();
+        break;
+      }
+    }
+
+    if (b.y - b.r > H) arcadeLoseLife();
+    if (arcade.running && arcade.bricks.every((x) => !x.alive)) {
+      arcade.level += 1;
+      arcadeBuildBricks();
+      arcadeResetPaddleWidth();
+      arcadeServe(0, true);
+      arcadeFlash('Nivel ' + arcade.level + ' · la resaca aprieta');
+      arcadeUpdateHud();
+    }
+  }
+
+  arcade.powerups = arcade.powerups.filter((pw) => {
+    pw.y += pw.vy * dt;
+    if (pw.y > p.y - 6 && pw.y < p.y + p.h + 6 && pw.x > p.x - 10 && pw.x < p.x + p.w + 10) {
+      arcadeApplyPower(pw.type, now);
+      return false;
+    }
+    return pw.y < H + 20;
+  });
+
+  arcade.floaters = arcade.floaters.filter((f) => {
+    f.life -= dt;
+    f.y -= 16 * dt;
+    return f.life > 0;
+  });
+}
+function arcadeDraw() {
+  const ctx = arcade.ctx;
+  if (!ctx) return;
+  const W = ARCADE_W;
+  const H = ARCADE_H;
+  ctx.clearRect(0, 0, W, H);
+
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#0c1a10');
+  bg.addColorStop(1, '#060b07');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 7; i++) {
+    if (i % 2 === 0) {
+      ctx.fillStyle = 'rgba(255,255,255,.018)';
+      ctx.fillRect((W / 7) * i, 0, W / 7, H);
+    }
+  }
+  ctx.strokeStyle = 'rgba(217,255,87,.10)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, H / 2);
+  ctx.lineTo(W, H / 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(W / 2, H / 2, 32, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeRect(W / 2 - 58, H - 34, 116, 34);
+  ctx.font = '700 44px "Space Grotesk", Inter, sans-serif';
+  ctx.fillStyle = 'rgba(255,255,255,.035)';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('JB', W / 2, H / 2 + 4);
+
+  const palette = [
+    { fill: 'rgba(217,255,87,.17)', stroke: 'rgba(217,255,87,.55)', text: '#d9ff57' },
+    { fill: 'rgba(114,213,255,.15)', stroke: 'rgba(114,213,255,.5)', text: '#9be4ff' },
+    { fill: 'rgba(255,210,94,.14)', stroke: 'rgba(255,210,94,.5)', text: '#ffd25e' }
+  ];
+  arcade.bricks.forEach((brick) => {
+    if (!brick.alive) return;
+    const c = palette[brick.row % palette.length];
+    arcadeRoundRect(ctx, brick.x, brick.y, brick.w, brick.h, 5);
+    ctx.fillStyle = c.fill;
+    ctx.fill();
+    ctx.strokeStyle = c.stroke;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.font = '700 11px Inter, "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+    ctx.fillStyle = c.text;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(brick.label, brick.x + brick.w / 2, brick.y + brick.h / 2 + 0.5);
+  });
+
+  arcade.powerups.forEach((pw) => {
+    const icon = pw.type === 'beer' ? '🍺' : pw.type === 'ice' ? '🧊' : '❤️';
+    ctx.font = '16px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(icon, pw.x, pw.y);
+  });
+
+  const p = arcade.paddle;
+  ctx.save();
+  ctx.shadowColor = 'rgba(217,255,87,.55)';
+  ctx.shadowBlur = 14;
+  const pg = ctx.createLinearGradient(p.x, p.y, p.x + p.w, p.y);
+  pg.addColorStop(0, '#d9ff57');
+  pg.addColorStop(1, '#b8e82f');
+  arcadeRoundRect(ctx, p.x, p.y, p.w, p.h, 5);
+  ctx.fillStyle = pg;
+  ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(8,18,6,.55)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(p.x + 9, p.y + p.h / 2);
+  ctx.lineTo(p.x + p.w - 9, p.y + p.h / 2);
+  ctx.stroke();
+
+  const b = arcade.ball;
+  ctx.save();
+  ctx.translate(b.x, b.y);
+  ctx.rotate(b.x * 0.015);
+  ctx.beginPath();
+  ctx.arc(0, 0, b.r, 0, Math.PI * 2);
+  ctx.fillStyle = '#f7fbf1';
+  ctx.fill();
+  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = '#0b1206';
+  ctx.stroke();
+  ctx.beginPath();
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + i * (Math.PI * 2 / 5);
+    const px = Math.cos(a) * b.r * 0.42;
+    const py = Math.sin(a) * b.r * 0.42;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fillStyle = '#101810';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(16,24,16,.85)';
+  ctx.lineWidth = 0.9;
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + i * (Math.PI * 2 / 5);
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * b.r * 0.42, Math.sin(a) * b.r * 0.42);
+    ctx.lineTo(Math.cos(a) * b.r * 0.98, Math.sin(a) * b.r * 0.98);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  arcade.floaters.forEach((f) => {
+    ctx.globalAlpha = Math.max(0, Math.min(1, f.life));
+    ctx.font = '700 10px Inter, sans-serif';
+    ctx.fillStyle = f.color;
+    ctx.textAlign = 'center';
+    ctx.fillText(f.text, f.x, f.y);
+    ctx.globalAlpha = 1;
+  });
+
+  if (arcade.awaitServe) {
+    ctx.font = '800 8px Inter, sans-serif';
+    ctx.fillStyle = 'rgba(217,255,87,.85)';
+    ctx.textAlign = 'center';
+    ctx.fillText('TOCA EL CAMPO PARA SACAR', W / 2, H - 56);
+  }
+
+  if (arcade.flash && performance.now() < arcade.flash.until) {
+    const alpha = Math.min(1, (arcade.flash.until - performance.now()) / 400);
+    ctx.globalAlpha = alpha;
+    ctx.font = '700 13px "Space Grotesk", Inter, sans-serif';
+    ctx.textAlign = 'center';
+    const tw = ctx.measureText(arcade.flash.text).width;
+    arcadeRoundRect(ctx, W / 2 - tw / 2 - 12, H - 76, tw + 24, 24, 10);
+    ctx.fillStyle = 'rgba(7,17,10,.9)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(217,255,87,.45)';
+    ctx.stroke();
+    ctx.fillStyle = '#d9ff57';
+    ctx.fillText(arcade.flash.text, W / 2, H - 63);
+    ctx.globalAlpha = 1;
+  }
+}
+function arcadeLoop(ts) {
+  if (!arcade.running) return;
+  const dt = arcade.last ? Math.min(0.033, (ts - arcade.last) / 1000) : 0;
+  arcade.last = ts;
+  arcadeUpdate(dt, ts);
+  arcadeDraw();
+  arcade.raf = requestAnimationFrame(arcadeLoop);
+}
+function arcadeResize() {
+  const canvas = arcade.canvas;
+  if (!canvas) return;
+  const rect = canvas.getBoundingClientRect();
+  const W = Math.max(260, Math.round(rect.width || ARCADE_W));
+  const H = Math.round(W * (ARCADE_H / ARCADE_W));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const bw = Math.round(W * dpr);
+  const bh = Math.round(H * dpr);
+  if (canvas.width !== bw || canvas.height !== bh) {
+    canvas.width = bw;
+    canvas.height = bh;
+  }
+  const sx = bw / ARCADE_W;
+  const sy = bh / ARCADE_H;
+  arcade.ctx.setTransform(sx, 0, 0, sy, 0, 0);
+  if (!arcade.running) arcadeDraw();
+}
+function arcadePointerX(e) {
+  const rect = arcade.canvas.getBoundingClientRect();
+  return ((e.clientX - rect.left) / rect.width) * ARCADE_W;
+}
+function arcadeOnTabChange(tab) {
+  if (!arcade.canvas) return;
+  if (tab !== 'inicio' && arcade.running) arcadePause();
+  if (tab === 'inicio') requestAnimationFrame(arcadeResize);
+}
+function initArcade() {
+  const canvas = $('#arcadeCanvas');
+  if (!canvas) return;
+  arcade.canvas = canvas;
+  arcade.ctx = canvas.getContext('2d');
+  arcade.best = Number(lsGet(ARCADE_LS)) || 0;
+  arcade.paddle.x = (ARCADE_W - arcade.paddle.w) / 2;
+  arcade.paddle.targetX = ARCADE_W / 2;
+  arcadeBuildBricks();
+  arcadeServe(0);
+  arcade.ball.stuck = true;
+  arcadeUpdateHud();
+
+  $('#arcadeStart').addEventListener('click', () => {
+    if (arcade.running) return;
+    if (arcade.paused && !arcade.over) arcadeResume();
+    else arcadeNewGame();
+  });
+  $('#arcadePause').addEventListener('click', () => {
+    if (arcade.running) arcadePause();
+    else if (arcade.paused) arcadeResume();
+  });
+  $('#arcadeRestart').addEventListener('click', () => {
+    arcade.started = true;
+    arcadeNewGame();
+  });
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!arcade.running) return;
+    arcade.pointer = true;
+    arcade.paddle.targetX = Math.max(arcade.paddle.w / 2, Math.min(ARCADE_W - arcade.paddle.w / 2, arcadePointerX(e)));
+    if (arcade.awaitServe && arcade.ball.stuck) arcadeLaunch();
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* nada */ }
+    e.preventDefault();
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!arcade.running || !arcade.pointer) return;
+    arcade.paddle.targetX = Math.max(arcade.paddle.w / 2, Math.min(ARCADE_W - arcade.paddle.w / 2, arcadePointerX(e)));
+    e.preventDefault();
+  });
+  const release = (e) => {
+    arcade.pointer = false;
+    try { canvas.releasePointerCapture(e.pointerId); } catch (err) { /* nada */ }
+  };
+  canvas.addEventListener('pointerup', release);
+  canvas.addEventListener('pointercancel', release);
+
+  canvas.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') {
+      arcade.keys.left = true;
+      if (arcade.awaitServe && arcade.ball.stuck) arcadeLaunch();
+      e.preventDefault();
+    } else if (e.key === 'ArrowRight') {
+      arcade.keys.right = true;
+      if (arcade.awaitServe && arcade.ball.stuck) arcadeLaunch();
+      e.preventDefault();
+    } else if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      if (arcade.awaitServe && arcade.ball.stuck) arcadeLaunch();
+      else if (arcade.running) arcadePause();
+      else if (arcade.paused) arcadeResume();
+    }
+  });
+  canvas.addEventListener('keyup', (e) => {
+    if (e.key === 'ArrowLeft') arcade.keys.left = false;
+    if (e.key === 'ArrowRight') arcade.keys.right = false;
+  });
+
+  window.addEventListener('resize', arcadeResize);
+  if (window.ResizeObserver) {
+    try { new ResizeObserver(() => arcadeResize()).observe(canvas); } catch (err) { /* nada */ }
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && arcade.running) arcadePause();
+  });
+  arcadeResize();
+  arcadeUpdateHud();
 }
 
 /* ================= EVENTOS ================= */
@@ -1740,8 +2823,19 @@ function bindEvents() {
   $('#btnSelectAll').addEventListener('click', toggleSelectAll);
   $('#btnNewPlayer').addEventListener('click', () => openPlayerModal(null));
   $('#btnGenerate').addEventListener('click', () => generateBalancedTeams(false));
+  $('#playerSort').addEventListener('change', (e) => {
+    state.playerSort = e.target.value;
+    renderPlayers();
+  });
+  $('#viewToggle').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-view]');
+    if (!btn) return;
+    state.playerView = btn.dataset.view === 'list' ? 'list' : 'cards';
+    lsSet(LS.playerView, state.playerView);
+    renderPlayers();
+  });
   $('#playersGrid').addEventListener('click', (e) => {
-    const card = e.target.closest('.player-card');
+    const card = e.target.closest('.player-card, .player-row');
     if (!card) return;
     const action = e.target.closest('[data-action]');
     if (action) {
@@ -1751,6 +2845,8 @@ function bindEvents() {
     }
     togglePlayerSelection(card.dataset.id);
   });
+  const dockBtn = $('#dockGenerate');
+  if (dockBtn) dockBtn.addEventListener('click', () => generateBalancedTeams(false));
 
   $('#matchJornada').addEventListener('change', (e) => { state.draft.jornada = e.target.value; saveDraft(); });
   $('#matchFecha').addEventListener('change', (e) => { state.draft.fecha = e.target.value || todayISO(); saveDraft(); });
@@ -1760,9 +2856,62 @@ function bindEvents() {
   $('#btnSaveMatch').addEventListener('click', saveNewMatch);
   $('#listTeamA').addEventListener('click', onMatchClick);
   $('#listTeamB').addEventListener('click', onMatchClick);
+  [['.team-box-a', 'A'], ['.team-box-b', 'B']].forEach(([sel, team]) => {
+    const box = $(sel);
+    if (!box) return;
+    box.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      box.classList.add('drag-over');
+    });
+    box.addEventListener('dragleave', (e) => {
+      if (!box.contains(e.relatedTarget)) box.classList.remove('drag-over');
+    });
+    box.addEventListener('drop', (e) => {
+      e.preventDefault();
+      box.classList.remove('drag-over');
+      const id = e.dataTransfer.getData('text/plain');
+      if (id) movePlayerTo(id, team);
+    });
+  });
+  document.addEventListener('dragstart', (e) => {
+    const row = e.target.closest('.team-row[data-id]');
+    if (!row) return;
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', row.dataset.id);
+    row.classList.add('dragging');
+  });
+  document.addEventListener('dragend', (e) => {
+    const row = e.target.closest('.team-row');
+    if (row) row.classList.remove('dragging');
+    $$('.team-box').forEach((b) => b.classList.remove('drag-over'));
+  });
 
   $('#historyList').addEventListener('click', onHistoryClick);
   $('#btnSyncMatches').addEventListener('click', () => syncMatchesRemote(false));
+  $('#historySearch').addEventListener('input', (e) => {
+    state.historyQuery = e.target.value;
+    renderHistory();
+  });
+  $('#historyFilters').addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-history-filter]');
+    if (!chip) return;
+    state.historyFilter = chip.dataset.historyFilter;
+    renderHistory();
+  });
+
+  const dashLast = $('#dashLastMatch');
+  if (dashLast) dashLast.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-dash-action]');
+    if (!btn) return;
+    if (btn.dataset.dashAction === 'edit') openMatchEditor(btn.dataset.id);
+    else if (btn.dataset.dashAction === 'share') shareMatch(btn.dataset.id);
+  });
+  const dashScorers = $('#dashTopScorers');
+  if (dashScorers) dashScorers.addEventListener('click', (e) => {
+    const row = e.target.closest('[data-player]');
+    if (row) openPlayerModal(row.dataset.player);
+  });
 
   $('#editListA').addEventListener('click', onEditorListClick);
   $('#editListB').addEventListener('click', onEditorListClick);
@@ -1796,6 +2945,18 @@ function bindEvents() {
     if (!btn) return;
     openPlayerModal(btn.dataset.id);
   });
+  const rankCards = $('#rankingCards');
+  if (rankCards) rankCards.addEventListener('click', (e) => {
+    const card = e.target.closest('[data-player]');
+    if (card) openPlayerModal(card.dataset.player);
+  });
+  $$('[data-share-ranking]').forEach((btn) => btn.addEventListener('click', shareRanking));
+  $('#btnCompare').addEventListener('click', openCompare);
+  $('#compareA').addEventListener('change', renderCompare);
+  $('#compareB').addEventListener('change', renderCompare);
+  $('#btnTheme').addEventListener('click', toggleTheme);
+  $('#btnThemeTop').addEventListener('click', toggleTheme);
+  $$('[data-open-settings]').forEach((btn) => btn.addEventListener('click', openSettings));
 
   $('#playerPhoto').addEventListener('change', onPhotoChange);
   $('#btnClearPhoto').addEventListener('click', () => {
@@ -1848,12 +3009,16 @@ function bindEvents() {
 
 /* ================= ARRANQUE ================= */
 async function bootstrap() {
+  applyTheme(lsGet(LS.theme) || 'dark');
+  state.playerView = lsGet(LS.playerView) === 'list' ? 'list' : 'cards';
+  state.draft = readDraft() || blankDraft();
   setSyncState('local', 'Cargando…');
   state.matches = readMatches();
   bindEvents();
+  initArcade();
   renderHistory();
   renderDash();
-  switchTab(lsGet(LS.tab) || 'plantilla');
+  switchTab(lsGet(LS.tab) || 'inicio');
   await fetchPlayers(false);
 }
 if (document.readyState === 'loading') {

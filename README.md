@@ -1,25 +1,47 @@
-# ⚽ Jogo Bonito Walking F.C. — Vestuario v2
+# ⚽ Jogo Bonito Walking F.C. — Vestuario v3
 
 Web estática para gestionar la plantilla, las convocatorias, las actas de cada partido y el ranking de leyendas. Sigue usando **Google Sheets + SheetDB**, así que no hay que migrar ningún dato: se leen y escriben los mismos campos de siempre.
 
-## Qué hay nuevo
+Esta versión está pensada **primero para el móvil**: navegación inferior, hojas modales, botones grandes y toda la estadística en español de España.
 
-- **Historial de actas editable.** Puedes corregir un gol olvidado de la jornada 4 (o de la 1) sin tocar la hoja a mano. Al guardar, las estadísticas se recalculan con la **diferencia**: goles, MVPs y partidos jugados quedan siempre cuadrados.
-- **Historial en la nube sin segunda API.** Las actas se guardan en una pestaña **Partidos** del mismo Google Sheets, usando la misma URL de SheetDB con `?sheet=Partidos`. Se sincronizan entre móvil y ordenador automáticamente.
-- **Rediseño completo:** tarjetas tipo Ultimate Team con niveles oro/plata/bronce, marcador con barra de equilibrio, ranking con podio, buscador y ordenación por columnas, forma reciente (V/E/D) y ficha con trayectoria.
-- **Generador de equipos mejorado:** reparte porteros y equilibra la media con cientos de combinaciones, no solo un reparto codicioso.
-- **Borrador persistente:** si recargas sin querer, los equipos, goles, MVP, fecha y notas siguen ahí.
-- **Extras:** convocatoria para WhatsApp, copia de seguridad JSON, ajustes de API desde la propia web, toasts, confirmaciones bonitas y avatares locales (sin depender de servicios externos).
+## Qué hay nuevo en la v3
+
+- **Mover jugadores entre equipos.** Después de generar los equipos, toca **⇄** en cualquier fila para pasarlo al otro equipo al instante. En ordenador también puedes **arrastrar la fila** de un equipo a otro. El marcador, las medias y el equilibrio se recalculan solos.
+- **Pachanga arcade.** Minijuego de portada estilo arcanoides con balón de fútbol, ladrillos con guiños (VAR, resaca, chancla, siesta, kebab…), power-ups de cerveza e hielo, vidas, niveles y récord guardado. Se controla con el dedo en móvil o con las flechas en ordenador.
+- **Inicio tipo panel de club.** Jornada siguiente, convocados, actas, goles, MVPs, último resultado, pichichi y récords del club en una sola pantalla.
+- **Diseño moderno y responsive.** Sidebar en escritorio, barra inferior en móvil, modo oscuro/claro, tarjetas de jugador por niveles, podio, animaciones y `safe-area` para iPhone.
+- **Estadísticas 100 % en español.** Media, Ritmo, Tiro, Pase, Regate, Defensa, Físico, Goles, MVPs, Partidos jugados, Victorias, Empates, Derrotas, % de victorias y Goles por partido.
+- **Comparador de jugadores.** En Ranking → **Comparar**: elige dos leyendas y mira cara a cara sus atributos y sus números, con barras, veredicto y ganador por apartado.
+- **Récords del club.** Pichichi, rey del MVP, mayor goleada y noche épica (máximo de goles en un acta).
+- **Historial de actas editable.** Corrige un gol olvidado de cualquier jornada sin tocar la hoja. Los totales se recalculan con la **diferencia**: goles, MVPs y partidos jugados quedan siempre cuadrados.
+- **Historial en la nube sin segunda API.** Las actas se guardan en la pestaña **Partidos** del mismo Google Sheets, con la misma URL de SheetDB y `?sheet=Partidos`.
+- **Forma reciente (V/E/D)** por jugador y porcentaje de victorias calculado desde las actas.
+- **Buscador, filtros y vistas.** Plantilla en tarjetas o lista, orden por media, goles, MVPs, partidos, nombre o posición; filtros por demarcación.
+- **Ficha completa del jugador.** Radar de atributos, media en vivo, ajuste rápido por posición, foto, totales editables y trayectoria reciente.
+- **Generador de equipos equilibrado.** Reparte porteros y equilibra la media con cientos de combinaciones.
+- **Borrador persistente.** Si recargas sin querer, equipos, goles, MVP, fecha y notas siguen ahí.
+- **Compartir y exportar.** Convocatoria y actas para WhatsApp, ranking para copiar, copia de seguridad JSON y estadísticas CSV.
+- **Detalles de calidad de vida.** Toasts, confirmaciones, skeletons de carga, sincronización visible, modo offline con caché y avatares locales.
 
 ## Archivos
 
 | Archivo | Uso |
 | --- | --- |
 | `index.html` | Estructura y pantallas |
-| `styles.css` | Diseño responsive |
+| `styles.css` | Diseño responsive, temas y componentes |
 | `app.js` | Lógica, API y estadísticas |
 
 Sigue siendo 100 % estático: puedes abrir `index.html` directamente o subir los tres archivos a GitHub Pages, Netlify o similar. No hace falta compilar nada.
+
+## Pantallas
+
+| Pantalla | Para qué sirve |
+| --- | --- |
+| **Inicio** | Resumen del club, próximo partido, último resultado, pichichi y récords |
+| **Plantilla** | Convocar, filtrar, ordenar, fichar, editar fichas y generar equipos |
+| **Partido** | Marcador, goles, MVP, jornada, fecha, notas y guardado del acta |
+| **Historial** | Consultar, buscar, filtrar, compartir, editar o borrar actas |
+| **Ranking** | Podio, tabla ordenable, forma, ficha y comparador de jugadores |
 
 ## Hoja de jugadores (ya existente)
 
@@ -60,3 +82,7 @@ Eliminar un acta también resta sus goles, MVPs y partidos. Si un jugador se bor
 - Con el plan gratuito de SheetDB, guardar un acta implica una petición por jugador. La app usa caché para no gastar lecturas en cada visita.
 - Los cambios de nombre de un jugador se propagan también a las actas guardadas.
 - En el editor de acta puedes **añadir o quitar jugadores** de un partido pasado; los partidos jugados se ajustan solos.
+- El **modo claro/oscuro** se recuerda en el dispositivo. En móvil, el botón está en la cabecera.
+- Para compartir el ranking o un acta, usa los botones de **Compartir**: copian el texto listo para pegar en WhatsApp.
+- En **Partido**, el botón **⇄** de cada jugador lo cambia de equipo; en ordenador también puedes arrastrarlo. Es la forma más rápida de ajustar un 5 contra 5 después del sorteo.
+- En **Pachanga arcade**, toca el campo para sacar. La cerveza ensancha la defensa y el hielo frena el balón. El récord se guarda en el dispositivo.
