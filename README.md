@@ -33,6 +33,10 @@ Esta versión está pensada **primero para el móvil**: navegación inferior, ho
 
 Sigue siendo 100 % estático: puedes abrir `index.html` directamente o subir los tres archivos a GitHub Pages, Netlify o similar. No hace falta compilar nada.
 
+> 📱 **Versión Android:** el proyecto Capacitor y la guía de compilación están en [`README-ANDROID.md`](README-ANDROID.md).
+>
+> 🍎 **Versión iOS:** proyecto Xcode y opciones para probar en iPhone en [`README-IOS.md`](README-IOS.md).
+
 ## Pantallas
 
 | Pantalla | Para qué sirve |

@@ -1,0 +1,8 @@
+{
+  "appId": "com.jogobonito.walkingfc",
+  "appName": "Jogo Bonito",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}

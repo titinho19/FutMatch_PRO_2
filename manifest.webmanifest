@@ -1,0 +1,33 @@
+{
+  "name": "Jogo Bonito Walking F.C.",
+  "short_name": "Jogo Bonito",
+  "description": "Vestuario digital del Jogo Bonito Walking F.C.: plantilla, partidos, actas, ranking y pachanga arcade.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#070b08",
+  "theme_color": "#070b08",
+  "categories": ["sports", "lifestyle"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

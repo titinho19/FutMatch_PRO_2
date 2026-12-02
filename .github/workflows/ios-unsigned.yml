@@ -1,0 +1,71 @@
+name: iOS unsigned IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build unsigned IPA
+    runs-on: macos-15
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Copy web assets
+        run: npm run copy:web
+
+      - name: Sync Capacitor iOS
+        run: npx cap sync ios
+
+      - name: Build unsigned app
+        working-directory: ios/App
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project App.xcodeproj \
+            -target App \
+            -configuration Release \
+            -sdk iphoneos \
+            SYMROOT="$PWD/build" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package unsigned IPA
+        working-directory: ios/App
+        run: |
+          set -euo pipefail
+          APP_PATH="build/Release-iphoneos/App.app"
+          if [ ! -d "$APP_PATH" ]; then
+            APP_PATH="build/Build/Products/Release-iphoneos/App.app"
+          fi
+          if [ ! -d "$APP_PATH" ]; then
+            echo "No se encontró App.app. Contenido de build:"
+            find build -maxdepth 4 -type d -name '*.app' || true
+            exit 1
+          fi
+          rm -rf Payload JogoBonito-unsigned.ipa
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          zip -r -X JogoBonito-unsigned.ipa Payload
+          ls -lh JogoBonito-unsigned.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: JogoBonito-unsigned-ipa
+          path: ios/App/JogoBonito-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
